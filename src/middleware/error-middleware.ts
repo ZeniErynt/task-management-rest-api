@@ -17,7 +17,6 @@ export function errorMiddleware(error: Error, request: Request, response: Respon
      if (error instanceof ResponseError) {
           HttpResponseDispatcher.dispatchJsonResponse(response, error.status, error.message, {}, error.errors)
      }
-
-     // Berikan response 500 jika sebuah error tidak diketaui
+     
      HttpResponseDispatcher.dispatchJsonResponse(response, 500, "Server erorrs", {}, "Server internal errors");
 }
