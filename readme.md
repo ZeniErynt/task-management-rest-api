@@ -28,8 +28,8 @@ It provides user registration and cookie-based JWT authentication, profile manag
 # Requires Docker with Docker Compose v2.
 
 # Clone the repository
-git clone https://github.com/ZeniErynt/Tasks-Management-API.git
-cd Tasks-Management-API
+git clone https://github.com/ZeniErynt/task-management-rest-api.git
+cd task-management-rest-api
 
 # Create the environment file from the template
 cp .env.example .env
@@ -55,7 +55,7 @@ docker compose down
 
 # Clone the repository
 git clone https://github.com/ZeniErynt/task-management-rest-api.git
-cd Tasks-Management-API
+cd task-management-rest-api
 
 # Create the environment file from the template
 cp .env.example .env
