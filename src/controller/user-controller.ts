@@ -1,87 +1,78 @@
 import { NextFunction, Request, Response } from "express";
-import { ChangePasswordRequest, UpdateRequest, UserOperationOutcome } from "../model/user-management";
-import { ResponseError } from "../error/response-error";
 import { UserService } from "../service/user-service";
-import jwt from 'jsonwebtoken';
 import { RequestUserValidator } from "../types/request-middleware";
-import { ZodError } from "zod";
-import { HttpResponseDispatcher } from "../util/sendJsonResponsUtil";
+import { HttpResponse } from "../util/http-response";
+import { TokenUtil } from "../util/tokenUtil";
+import { Validation } from "../validation/validation";
+import { 
+     UserChangePasswordRequest, 
+     UserLoginRequest, 
+     UserResponse, 
+     UserRegisterRequest, 
+     UserUpdateRequest,
+     UserRules,
+} from "../model/user";
 
 export class UserController {
-     public static async submitRegister(request: Request, response: Response, next: NextFunction): Promise<void> {
-          try {
-               const submitRegisterConfirmation: UserOperationOutcome | ResponseError | ZodError = 
-                    await UserService.register(request.body);
 
-               HttpResponseDispatcher
-                    .dispatchJsonResponse(response, 200, "Register successfully", submitRegisterConfirmation, {});
+     public static async register(req: Request, res: Response, next: NextFunction): Promise<void> {
+          try {
+               const request: UserRegisterRequest = Validation.validate(UserRules.register, req.body);
+
+               const user: UserResponse = await UserService.register(request);
+
+               HttpResponse.json(res, 200, "Register successfully", user, {});
           } catch (error) {
                next(error);
           }
      }
 
-     public static async submitLogin(request: Request, response: Response, next: NextFunction): Promise<void> {
+     public static async login(req: Request, res: Response, next: NextFunction): Promise<void> {
           try {
-               const submitUserLoginConfirmation: UserOperationOutcome | ResponseError | ZodError = 
-                    await UserService.login(request.body);
+               const request: UserLoginRequest = Validation.validate(UserRules.login, req.body);
 
-               const createToken: string = jwt.sign({ ...submitUserLoginConfirmation }, process.env.TOKEN_SECRET_KEY!, 
-                    { expiresIn: process.env.EXPIRES_IN! });
+               const user: UserResponse = await UserService.login(request);
 
-               response.cookie("login", createToken, { httpOnly: true, secure: true, sameSite: "strict" });
+               const token: string = await TokenUtil.sign(
+                    { ...user }, process.env.EXPIRES_IN!
+               );
+               res.cookie("login", token, { httpOnly: true, secure: true, sameSite: "strict" });
 
-          
-               HttpResponseDispatcher
-                    .dispatchJsonResponse(response, 200, "User logged in successfully", submitUserLoginConfirmation, {});
+               HttpResponse.json(res, 200, "User logged in successfully", user, {});
           } catch (error) {
                next(error);
           }
      }
 
-     public static async submitGetProfile(request: RequestUserValidator, response: Response, next: NextFunction): Promise<void> {
+     public static async getProfile(req: RequestUserValidator, res: Response, next: NextFunction): Promise<void> {
           try {
-               const submitGetProfileUserConfirmation: UserOperationOutcome = 
-                    await UserService.getProfile(request.user!);
-          
-               HttpResponseDispatcher
-                    .dispatchJsonResponse(response, 200, "User data retrieved successfully", submitGetProfileUserConfirmation, {});
+               const user: UserResponse = await UserService.getProfile(req.user!);
+
+               HttpResponse.json(res, 200, "User data retrieved successfully", user, {});
           } catch (error) {
                next(error);
           }
      }
 
-     public static async submitUpdateProfile(request: RequestUserValidator, response: Response, next: NextFunction): Promise<void> {
+     public static async updateProfile(req: RequestUserValidator, res: Response, next: NextFunction): Promise<void> {
           try {
-               const updateProfileRequest: UpdateRequest = {
-                    id: request.user?.id!,
-                    ...request.body,
-               }
+               const request: UserUpdateRequest = Validation.validate(UserRules.update, req.body);
 
-               const submitUpdateProfileConfirmation: UserOperationOutcome | ZodError = 
-                    await UserService.updateProfile(updateProfileRequest);
+               const user: UserResponse = await UserService.updateProfile(req.user!.id, request);
 
-               HttpResponseDispatcher
-                    .dispatchJsonResponse(response, 200, "User updated successfully", submitUpdateProfileConfirmation, {});
+               HttpResponse.json(res, 200, "User updated successfully", user, {});
           } catch (error) {
-               console.info(error);
                next(error);
           }
      }
 
-     public static async submitChangePassword(request: RequestUserValidator, response: Response, next: NextFunction): Promise<void> {
+     public static async changePassword(req: RequestUserValidator, res: Response, next: NextFunction): Promise<void> {
           try {
-               const changePwRequest: ChangePasswordRequest = {
-                    userId: request.user?.id!,
-                    oldPassword: request.user?.password!,
-                    currentPassword: request.body.currentPassword,
-                    newPassword: request.body.newPassword
-               }
-          
-               const submitChangePasswordUserConfirmation: UserOperationOutcome | ResponseError | ZodError = 
-                    await UserService.changePassword(changePwRequest);
-          
-               HttpResponseDispatcher
-                    .dispatchJsonResponse(response, 200, "Password updated successfully", submitChangePasswordUserConfirmation, {});
+               const request: UserChangePasswordRequest = Validation.validate(UserRules.changePassword, req.body);
+
+               const user: UserResponse = await UserService.changePassword(req.user!, request);
+
+               HttpResponse.json(res, 200, "Password updated successfully", user, {});
           } catch (error) {
                next(error);
           }

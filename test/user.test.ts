@@ -42,7 +42,7 @@ describe("Test registration operations -> POST /api/v1/users/register", (): void
           expect(register.body.success).toBeFalsy();
           expect(register.body.message).toBeDefined();
           expect(register.body.errors).toBeDefined();
-          expect(register.body.data).toBeUndefined();
+          expect(register.body.data).toEqual({});
      });
 
      it("should reject if username is already exitst", async (): Promise<void> => {
@@ -77,7 +77,7 @@ describe("Test registration operations -> POST /api/v1/users/register", (): void
           expect(register.body.success).toBeFalsy();
           expect(register.body.message).toBeDefined();
           expect(register.body.errors).toBeDefined();
-          expect(register.body.data).toBeUndefined();
+          expect(register.body.data).toEqual({});
      });
 
 });

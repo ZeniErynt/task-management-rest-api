@@ -1,81 +1,76 @@
 import { User } from "@prisma/client";
 import { prismaClient } from "../app/database";
-import { ResponseError } from "../error/response-error";
-import { ChangePasswordRequest, LoginRequest, UserOperationOutcome, RegisterRequest, UpdateRequest, convertToUserResponseOutcome } from "../model/user-management";
-import { UserValidationRules } from "../validation/user-validation";
-import { Validation } from "../validation/validation";
-import bcrypt from 'bcrypt';
-import { ZodError } from "zod";
+import bcrypt from "bcrypt";
+import { 
+     UserChangePasswordRequest, 
+     UserLoginRequest, 
+     UserResponse, 
+     UserRegisterRequest, 
+     UserUpdateRequest, 
+     toUserResponse, 
+     UserAlreadyExistsError, 
+     UserInvalidCredentialsError, 
+     UserIncorrectPasswordError 
+} from "../model/user";
 
 export class UserService {
 
-     public static async register(registerRequest: RegisterRequest): Promise<UserOperationOutcome | ResponseError | ZodError> {
-          Validation.validate(UserValidationRules.REGISTRATION_VALIDATION_RULES, registerRequest);
-
-          const totalUserWithSameUsername: number = await prismaClient.user.count({
-               where: { username: registerRequest.username }
+     public static async register(req: UserRegisterRequest): Promise<UserResponse> {
+          const existingUserCount: number = await prismaClient.user.count({
+               where: { username: req.username }
           });
-
-          if (totalUserWithSameUsername != 0) {
-               throw new ResponseError(400, "Rejected to create a User", "User already exists");
+          if (existingUserCount != 0) {
+               throw new UserAlreadyExistsError(400, "Rejected to create a User", "User already exists");
           }
 
-          const createRecordUser: User = await prismaClient.user.create({
-               data: { ...registerRequest, password: await bcrypt.hash(registerRequest.password, 10) }
+          const user: User = await prismaClient.user.create({
+               data: { ...req, password: await bcrypt.hash(req.password, 10) }
           });
-
-          return convertToUserResponseOutcome(createRecordUser);
+          return toUserResponse(user);
      }
 
-     public static async login(loginRequest: LoginRequest): Promise<UserOperationOutcome | ResponseError | ZodError> {
-          Validation.validate(UserValidationRules.LOGIN_VALIDATION_RULES, loginRequest);
-
-          const checkUserInDatabase: User | null = await prismaClient.user.findFirst({
-               where: { email: loginRequest.email }
+     public static async login(req: UserLoginRequest): Promise<UserResponse> {
+          const user: User | null = await prismaClient.user.findFirst({
+               where: { email: req.email }
           });
-
-          if (!checkUserInDatabase) {
-               throw new ResponseError(400, "Rejected to a login user", "Email or password is wrong");
+          if (!user) {
+               throw new UserInvalidCredentialsError(400, "Rejected to a login user", "Email or password is wrong");
           }
 
-          const checkPasswordIsValid: boolean = await bcrypt.compare(loginRequest.password, checkUserInDatabase.password);
-
-          if (!checkPasswordIsValid) {
-               throw new ResponseError(400, "Rejected to a login user", "Email or password is wrong");
+          const isPasswordValid: boolean = await bcrypt.compare(
+               req.password, user.password,
+          );
+          if (!isPasswordValid) {
+               throw new UserInvalidCredentialsError(400, "Rejected to a login user", "Email or password is wrong");
           }
 
-          return convertToUserResponseOutcome(checkUserInDatabase);
+          return toUserResponse(user);
      }
 
-     public static async getProfile(user: User): Promise<UserOperationOutcome> {
-          return convertToUserResponseOutcome(user);
+     public static async getProfile(user: User): Promise<UserResponse> {
+          return toUserResponse(user);
      }
 
-     public static async updateProfile(updateRequest: UpdateRequest): Promise<UserOperationOutcome | ZodError> {
-          Validation.validate(UserValidationRules.UPDATE_VALIDATION_RULES, updateRequest);
-
-          const updateRecord: User = await prismaClient.user.update({
-               where: { id: updateRequest.id }, data: updateRequest
+     public static async updateProfile(userId: number, req: UserUpdateRequest): Promise<UserResponse> {
+          const user: User = await prismaClient.user.update({
+               where: { id: userId }, data: req,
           });
-
-          return convertToUserResponseOutcome(updateRecord);
+          return toUserResponse(user);
      }
 
-     public static async changePassword(changePasswordRequest: ChangePasswordRequest): Promise<UserOperationOutcome | ResponseError | ZodError> {
-          Validation.validate(UserValidationRules.CHANGE_PASSWORD_VALIDATION_RULES, changePasswordRequest);
-
-          const isCurrentPasswordValid: boolean = await bcrypt.compare(changePasswordRequest.currentPassword, changePasswordRequest.oldPassword);
-
+     public static async changePassword(user: User, req: UserChangePasswordRequest): Promise<UserResponse> {
+          const isCurrentPasswordValid: boolean = await bcrypt.compare(
+               req.currentPassword, user.password,
+          );
           if (!isCurrentPasswordValid) {
-               throw new ResponseError(401, "Rejected to change password", "Incorrect current password");
+               throw new UserIncorrectPasswordError(401, "Rejected to change password", "Incorrect current password");
           }
 
-          const updatePasswordUser: User = await prismaClient.user.update({
-               where: { id: changePasswordRequest.userId }, 
-               data: { password: await bcrypt.hash(changePasswordRequest.newPassword, 10) }
+          const updatedUser: User = await prismaClient.user.update({
+               where: { id: user.id },
+               data: { password: await bcrypt.hash(req.newPassword, 10) }
           });
-
-          return convertToUserResponseOutcome(updatePasswordUser);
+          return toUserResponse(updatedUser);
      }
 
 }
