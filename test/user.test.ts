@@ -1,6 +1,6 @@
 import supertest, { Response } from "supertest";
 import { TestUtil } from "./test-util";
-import { webApplicaiton } from '../src/app/web';
+import { app } from '../src/server';
 
 describe("Test registration operations -> POST /api/v1/users/register", (): void => {
 
@@ -9,7 +9,7 @@ describe("Test registration operations -> POST /api/v1/users/register", (): void
      });
 
      it("should to be abel a new user register", async (): Promise<void> => {
-          const register: Response = await supertest(webApplicaiton)
+          const register: Response = await supertest(app)
                .post("/api/v1/users/register")
                .send({
                     username: "example",
@@ -28,7 +28,7 @@ describe("Test registration operations -> POST /api/v1/users/register", (): void
      });
 
      it("should reject if data is invalid, register test", async (): Promise<void> => {
-          const register: Response = await supertest(webApplicaiton)
+          const register: Response = await supertest(app)
                .post("/api/v1/users/register")
                .send({
                     username: "",
@@ -46,7 +46,7 @@ describe("Test registration operations -> POST /api/v1/users/register", (): void
      });
 
      it("should reject if username is already exitst", async (): Promise<void> => {
-          let register: Response = await supertest(webApplicaiton)
+          let register: Response = await supertest(app)
                .post("/api/v1/users/register")
                .send({
                     username: "example",
@@ -63,7 +63,7 @@ describe("Test registration operations -> POST /api/v1/users/register", (): void
           expect(register.body.data.username).toBe("example");
           expect(register.body.data.email).toBe("example@example.com");
 
-          register = await supertest(webApplicaiton)
+          register = await supertest(app)
                .post("/api/v1/users/register")
                .send({
                     username: "example",
@@ -93,7 +93,7 @@ describe("Test login operations -> POST /api/v1/users/login", () => {
      });
 
      it("should to be able user login", async (): Promise<void> => {
-          const login: Response = await supertest(webApplicaiton)
+          const login: Response = await supertest(app)
                .post("/api/v1/users/login")
                .send({
                     email: "example@example.com",
@@ -114,7 +114,7 @@ describe("Test login operations -> POST /api/v1/users/login", () => {
      });
 
      it("should reject if data is invalid, login test", async (): Promise<void> => {
-          const login: Response = await supertest(webApplicaiton)
+          const login: Response = await supertest(app)
                .post("/api/v1/users/login")
                .send({
                     email: "",
@@ -131,7 +131,7 @@ describe("Test login operations -> POST /api/v1/users/login", () => {
      });
 
      it("should reject if password is wrong, login test", async (): Promise<void> => {
-          const login: Response = await supertest(webApplicaiton)
+          const login: Response = await supertest(app)
                .post("/api/v1/users/login")
                .send({
                     email: "example@example.com",
@@ -160,7 +160,7 @@ describe("Test get operation -> GET /api/v1/users/me/", (): void => {
      });
 
      it("should can to get user", async (): Promise<void> => {
-          const login: Response = await supertest(webApplicaiton)
+          const login: Response = await supertest(app)
                .post("/api/v1/users/login")
                .send({
                     email: "example@example.com",
@@ -177,7 +177,7 @@ describe("Test get operation -> GET /api/v1/users/me/", (): void => {
           expect(login.body.data.username).toBe("example");
           expect(login.body.data.email).toBe("example@example.com");
 
-          const get: Response = await supertest(webApplicaiton)
+          const get: Response = await supertest(app)
                .get("/api/v1/users/me")
                .set("Cookie", `${token}`)
 
@@ -193,7 +193,7 @@ describe("Test get operation -> GET /api/v1/users/me/", (): void => {
      });
 
      it("should reject if token is invalid, get test", async (): Promise<void> => {
-          const login: Response = await supertest(webApplicaiton)
+          const login: Response = await supertest(app)
                .post("/api/v1/users/login")
                .send({
                     email: "example@example.com",
@@ -209,7 +209,7 @@ describe("Test get operation -> GET /api/v1/users/me/", (): void => {
           expect(login.body.data.username).toBe("example");
           expect(login.body.data.email).toBe("example@example.com");
 
-          const get: Response = await supertest(webApplicaiton)
+          const get: Response = await supertest(app)
                .get("/api/v1/users/me")
                .set("Cookie", `salah`)
 
@@ -234,7 +234,7 @@ describe("Test update operastions -> PUT /api/v1/users/me", (): void => {
      });
 
      it("should to be abel update user data", async (): Promise<void> => {
-          const login: Response = await supertest(webApplicaiton)
+          const login: Response = await supertest(app)
                .post("/api/v1/users/login")
                .send({
                     email: "example@example.com",
@@ -250,7 +250,7 @@ describe("Test update operastions -> PUT /api/v1/users/me", (): void => {
           expect(login.body.data.username).toBe("example");
           expect(login.body.data.email).toBe("example@example.com");
 
-          const update: Response = await supertest(webApplicaiton)
+          const update: Response = await supertest(app)
                .put("/api/v1/users/me")
                .set("Cookie", `${token}`)
                .send({
@@ -267,7 +267,7 @@ describe("Test update operastions -> PUT /api/v1/users/me", (): void => {
      });
 
      it("should reject if data is invalid, update test", async (): Promise<void> => {
-          const login: Response = await supertest(webApplicaiton)
+          const login: Response = await supertest(app)
                .post("/api/v1/users/login")
                .send({
                     email: "example@example.com",
@@ -283,7 +283,7 @@ describe("Test update operastions -> PUT /api/v1/users/me", (): void => {
           expect(login.body.data.username).toBe("example");
           expect(login.body.data.email).toBe("example@example.com");
 
-          const update: Response = await supertest(webApplicaiton)
+          const update: Response = await supertest(app)
                .put("/api/v1/users/me")
                .set("Cookie", `${token}`)
                .send({
@@ -301,7 +301,7 @@ describe("Test update operastions -> PUT /api/v1/users/me", (): void => {
      });
 
      it("should reject if token is wrong, update test", async (): Promise<void> => {
-          const login: Response = await supertest(webApplicaiton)
+          const login: Response = await supertest(app)
                .post("/api/v1/users/login")
                .send({
                     email: "example@example.com",
@@ -317,7 +317,7 @@ describe("Test update operastions -> PUT /api/v1/users/me", (): void => {
           expect(login.body.data.username).toBe("example");
           expect(login.body.data.email).toBe("example@example.com");
 
-          const update: Response = await supertest(webApplicaiton)
+          const update: Response = await supertest(app)
                .put("/api/v1/users/me")
                .set("Cookie", `salah`)
                .send({
@@ -347,7 +347,7 @@ describe("Test change password operation -> PUT /api/v1/users/change-password", 
      });
 
      it("should can change password user", async (): Promise<void> => {
-          const login: Response = await supertest(webApplicaiton)
+          const login: Response = await supertest(app)
                .post("/api/v1/users/login")
                .send({
                     email: "example@example.com",
@@ -363,7 +363,7 @@ describe("Test change password operation -> PUT /api/v1/users/change-password", 
           expect(login.body.data.username).toBe("example");
           expect(login.body.data.email).toBe("example@example.com");
 
-          const changePassword: Response = await supertest(webApplicaiton)
+          const changePassword: Response = await supertest(app)
                .put("/api/v1/users/change-password")
                .set("Cookie", `${token}`)
                .send({
@@ -382,7 +382,7 @@ describe("Test change password operation -> PUT /api/v1/users/change-password", 
      });
 
      it("should reject current passwrod is wrong", async (): Promise<void> => {
-          const login: Response = await supertest(webApplicaiton)
+          const login: Response = await supertest(app)
                .post("/api/v1/users/login")
                .send({
                     email: "example@example.com",
@@ -398,7 +398,7 @@ describe("Test change password operation -> PUT /api/v1/users/change-password", 
           expect(login.body.data.username).toBe("example");
           expect(login.body.data.email).toBe("example@example.com");
 
-          const changePassword: Response = await supertest(webApplicaiton)
+          const changePassword: Response = await supertest(app)
                .put("/api/v1/users/change-password")
                .set("Cookie", `${token}`)
                .send({
@@ -416,7 +416,7 @@ describe("Test change password operation -> PUT /api/v1/users/change-password", 
      });
 
      it("should reject if data is invalid, change password test", async (): Promise<void> => {
-          const login: Response = await supertest(webApplicaiton)
+          const login: Response = await supertest(app)
                .post("/api/v1/users/login")
                .send({
                     email: "example@example.com",
@@ -432,7 +432,7 @@ describe("Test change password operation -> PUT /api/v1/users/change-password", 
           expect(login.body.data.username).toBe("example");
           expect(login.body.data.email).toBe("example@example.com");
 
-          const changePassword: Response = await supertest(webApplicaiton)
+          const changePassword: Response = await supertest(app)
                .put("/api/v1/users/change-password")
                .set("Cookie", `${token}`)
                .send({
@@ -450,7 +450,7 @@ describe("Test change password operation -> PUT /api/v1/users/change-password", 
      });
 
      it("should reject if token is invalid, change password test", async (): Promise<void> => {
-          const login: Response = await supertest(webApplicaiton)
+          const login: Response = await supertest(app)
                .post("/api/v1/users/login")
                .send({
                     email: "example@example.com",
@@ -466,7 +466,7 @@ describe("Test change password operation -> PUT /api/v1/users/change-password", 
           expect(login.body.data.username).toBe("example");
           expect(login.body.data.email).toBe("example@example.com");
 
-          const changePassword: Response = await supertest(webApplicaiton)
+          const changePassword: Response = await supertest(app)
                .put("/api/v1/users/change-password")
                .set("Cookie", `Salah`)
                .send({

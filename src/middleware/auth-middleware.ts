@@ -1,33 +1,36 @@
-import { NextFunction, Response } from "express";
-import { RequestUserValidator } from "../types/request-middleware";
-import jwt, { JwtPayload } from "jsonwebtoken";
+import { NextFunction, Request, Response } from "express";
 import { User } from "@prisma/client";
-import { prismaClient } from "../app/database";
-import { HttpResponseDispatcher } from "../util/sendJsonResponsUtil";
+import { prismaClient } from "../model/database";
+import { json } from "../util/http-response";
+import { TokenUtil } from "../util/tokenUtil";
+import { JWTPayload } from "jose";
 
-export async function authenticationMiddleware(request: RequestUserValidator, response: Response, next: NextFunction): Promise<void> {
-     // Access token dari cookie
-     const accessToken: any = request.cookies["login"];
+export interface AuthenticatedRequest extends Request {
+     user?: User;
+}
+
+export async function authenticationMiddleware(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
+     const accessToken: any = req.cookies["login"];
 
      if (accessToken) {
           try {
-               const decodeToken: string | JwtPayload = jwt.verify(accessToken, process.env.TOKEN_SECRET_KEY!);
+               const decodeToken: JWTPayload = await TokenUtil.verify(accessToken);
 
-               const fetchUserByTokenUsername: User | null = await prismaClient.user.findFirst({
-                    where: { username: decodeToken.username }
+               const fetchUserByTokenId: User | null = await prismaClient.user.findUnique({
+                    where: { id: Number(decodeToken.id) }
                });
 
-               if (!fetchUserByTokenUsername) {
-                    HttpResponseDispatcher.dispatchJsonResponse(response, 401, "Access denied", {}, "Missing or invalid token");
+               if (!fetchUserByTokenId) {
+                    json(res, 401, "Access denied", {}, "Missing or invalid token");
+                    return;
                }
 
-               request.user = fetchUserByTokenUsername!;
+               req.user = fetchUserByTokenId;
                next();
           } catch (error) {
-     
-               HttpResponseDispatcher.dispatchJsonResponse(response, 401, "Access denied", {}, "Missing or invalid token");
+               json(res, 401, "Access denied", {}, "Missing or invalid token");
           }
      } else {
-          HttpResponseDispatcher.dispatchJsonResponse(response, 401, "Access denied", {}, "Missing or invalid token");
+          json(res, 401, "Access denied", {}, "Missing or invalid token");
      }
 }

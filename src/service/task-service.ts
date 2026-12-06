@@ -1,5 +1,5 @@
 import { Status, Task } from "@prisma/client";
-import { prismaClient } from "../app/database";
+import { prismaClient } from "../model/database";
 import { 
      TaskCreateRequest, 
      TaskFilterRequest, 

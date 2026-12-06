@@ -1,4 +1,4 @@
-import { webApplicaiton } from './../src/app/web';
+import { app } from './../src/server';
 import supertest, { Response } from "supertest";
 import { TestUtil } from "./test-util";
 import { Task, User } from '@prisma/client';
@@ -15,7 +15,7 @@ describe("Test create Task operation -> Post /api/v1/tasks", (): void => {
      });
 
      it("should to be able a new task", async (): Promise<void> => {
-          const login: Response = await supertest(webApplicaiton)
+          const login: Response = await supertest(app)
                .post("/api/v1/users/login")
                .send({
                     email: "example@example.com",
@@ -31,7 +31,7 @@ describe("Test create Task operation -> Post /api/v1/tasks", (): void => {
           expect(login.body.data.username).toBe("example");
           expect(login.body.data.email).toBe("example@example.com");
 
-          const create: Response = await supertest(webApplicaiton)
+          const create: Response = await supertest(app)
                .post("/api/v1/tasks")
                .set("Cookie", `${token}`)
                .send({
@@ -55,7 +55,7 @@ describe("Test create Task operation -> Post /api/v1/tasks", (): void => {
      });
 
      it("should reject if data is invalid, create task operation", async (): Promise<void> => {
-          const login: Response = await supertest(webApplicaiton)
+          const login: Response = await supertest(app)
                .post("/api/v1/users/login")
                .send({
                     email: "example@example.com",
@@ -71,7 +71,7 @@ describe("Test create Task operation -> Post /api/v1/tasks", (): void => {
           expect(login.body.data.username).toBe("example");
           expect(login.body.data.email).toBe("example@example.com");
 
-          const create: Response = await supertest(webApplicaiton)
+          const create: Response = await supertest(app)
                .post("/api/v1/tasks")
                .set("Cookie", `${token}`)
                .send({
@@ -91,7 +91,7 @@ describe("Test create Task operation -> Post /api/v1/tasks", (): void => {
      });
 
      it("should reject if token is invalid, create task operation", async (): Promise<void> => {
-          const login: Response = await supertest(webApplicaiton)
+          const login: Response = await supertest(app)
                .post("/api/v1/users/login")
                .send({
                     email: "example@example.com",
@@ -107,7 +107,7 @@ describe("Test create Task operation -> Post /api/v1/tasks", (): void => {
           expect(login.body.data.username).toBe("example");
           expect(login.body.data.email).toBe("example@example.com");
 
-          const create: Response = await supertest(webApplicaiton)
+          const create: Response = await supertest(app)
                .post("/api/v1/tasks")
                .set("Cookie", `salah`)
                .send({
@@ -145,7 +145,7 @@ describe("Test get all tasks operation -> GET /api/v1/users/:userId(\\d+)/tasks"
      });
 
      it("should to be able get all tasks operation", async (): Promise<void> => {
-          const login: Response = await supertest(webApplicaiton)
+          const login: Response = await supertest(app)
                .post("/api/v1/users/login")
                .send({
                     email: "example@example.com",
@@ -161,7 +161,7 @@ describe("Test get all tasks operation -> GET /api/v1/users/:userId(\\d+)/tasks"
           expect(login.body.data.username).toBe("example");
           expect(login.body.data.email).toBe("example@example.com");
 
-          const get: Response = await supertest(webApplicaiton)
+          const get: Response = await supertest(app)
                .get(`/api/v1/tasks`)
                .set("Cookie", `${token}`);
 
@@ -177,7 +177,7 @@ describe("Test get all tasks operation -> GET /api/v1/users/:userId(\\d+)/tasks"
      it("should reject if user id is not have tasks, get all operation", async (): Promise<void> => {
           await TestUtil.deleteTestTask();
 
-          const login: Response = await supertest(webApplicaiton)
+          const login: Response = await supertest(app)
                .post("/api/v1/users/login")
                .send({
                     email: "example@example.com",
@@ -193,7 +193,7 @@ describe("Test get all tasks operation -> GET /api/v1/users/:userId(\\d+)/tasks"
           expect(login.body.data.username).toBe("example");
           expect(login.body.data.email).toBe("example@example.com");
 
-          const get: Response = await supertest(webApplicaiton)
+          const get: Response = await supertest(app)
                .get(`/api/v1/tasks`)
                .set("Cookie", `${token}`);
 
@@ -207,7 +207,7 @@ describe("Test get all tasks operation -> GET /api/v1/users/:userId(\\d+)/tasks"
      });
 
      it("should reject if token is invalid, get all task operation", async (): Promise<void> => {
-          const login: Response = await supertest(webApplicaiton)
+          const login: Response = await supertest(app)
                .post("/api/v1/users/login")
                .send({
                     email: "example@example.com",
@@ -224,7 +224,7 @@ describe("Test get all tasks operation -> GET /api/v1/users/:userId(\\d+)/tasks"
           expect(login.body.data.username).toBe("example");
           expect(login.body.data.email).toBe("example@example.com");
 
-          const get: Response = await supertest(webApplicaiton)
+          const get: Response = await supertest(app)
                .get(`/api/v1/tasks`)
                .set("Cookie", `salah`);
 
@@ -254,7 +254,7 @@ describe("Test get task by ID operations -> GET /api/v1/tasks/:taksId(\\d+)", ()
      });
 
      it("should can get task by ID", async (): Promise<void> => {
-          const login: Response = await supertest(webApplicaiton)
+          const login: Response = await supertest(app)
                .post("/api/v1/users/login")
                .send({
                     email: "example@example.com",
@@ -271,7 +271,7 @@ describe("Test get task by ID operations -> GET /api/v1/tasks/:taksId(\\d+)", ()
           expect(login.body.data.username).toBe("example");
           expect(login.body.data.email).toBe("example@example.com");
 
-          const getByID: Response = await supertest(webApplicaiton)
+          const getByID: Response = await supertest(app)
                .get(`/api/v1/tasks/${getTask?.id}`)
                .set("Cookie", `${token}`)
 
@@ -289,7 +289,7 @@ describe("Test get task by ID operations -> GET /api/v1/tasks/:taksId(\\d+)", ()
      });
 
      it("should reject if token is invalid, get by id operation", async (): Promise<void> => {
-          const login: Response = await supertest(webApplicaiton)
+          const login: Response = await supertest(app)
                .post("/api/v1/users/login")
                .send({
                     email: "example@example.com",
@@ -307,7 +307,7 @@ describe("Test get task by ID operations -> GET /api/v1/tasks/:taksId(\\d+)", ()
           expect(login.body.data.email).toBe("example@example.com");
 
           if (getTask) {
-               const getByID: Response = await supertest(webApplicaiton)
+               const getByID: Response = await supertest(app)
                     .get(`/api/v1/tasks/${getTask?.id}`)
                     .set("Cookie", `SALAH`)
 
@@ -322,7 +322,7 @@ describe("Test get task by ID operations -> GET /api/v1/tasks/:taksId(\\d+)", ()
      });
 
      it("should reject if token is invalid, get by id operation", async (): Promise<void> => {
-          const login: Response = await supertest(webApplicaiton)
+          const login: Response = await supertest(app)
                .post("/api/v1/users/login")
                .send({
                     email: "example@example.com",
@@ -340,7 +340,7 @@ describe("Test get task by ID operations -> GET /api/v1/tasks/:taksId(\\d+)", ()
           expect(login.body.data.email).toBe("example@example.com");
 
           if (getTask) {
-               const getByID: Response = await supertest(webApplicaiton)
+               const getByID: Response = await supertest(app)
                .get(`/api/v1/tasks/${getTask?.id + 1}`)
                .set("Cookie", `${token}`)
 
@@ -371,7 +371,7 @@ describe("Test update task operation -> PUT /api/v1/tasks/:taskId(\\d+)", (): vo
      });
 
      it("should can updated data task by ID", async (): Promise<void> => {
-          const login: Response = await supertest(webApplicaiton)
+          const login: Response = await supertest(app)
                .post("/api/v1/users/login")
                .send({
                     email: "example@example.com",
@@ -388,7 +388,7 @@ describe("Test update task operation -> PUT /api/v1/tasks/:taskId(\\d+)", (): vo
           expect(login.body.data.username).toBe("example");
           expect(login.body.data.email).toBe("example@example.com");
 
-          const update: Response = await supertest(webApplicaiton)
+          const update: Response = await supertest(app)
                .put(`/api/v1/tasks/${getTask?.id}`)
                .set("Cookie", `${token}`)
                .send({
@@ -412,7 +412,7 @@ describe("Test update task operation -> PUT /api/v1/tasks/:taskId(\\d+)", (): vo
      });
 
      it("should reject if task id is invaldi, update task operation", async (): Promise<void> => {
-          const login: Response = await supertest(webApplicaiton)
+          const login: Response = await supertest(app)
                .post("/api/v1/users/login")
                .send({
                     email: "example@example.com",
@@ -430,7 +430,7 @@ describe("Test update task operation -> PUT /api/v1/tasks/:taskId(\\d+)", (): vo
           expect(login.body.data.email).toBe("example@example.com");
 
           if (getTask) {
-               const update: Response = await supertest(webApplicaiton)
+               const update: Response = await supertest(app)
                     .put(`/api/v1/tasks/${getTask?.id + 1}`)
                     .set("Cookie", `${token}`)
                     .send({
@@ -451,7 +451,7 @@ describe("Test update task operation -> PUT /api/v1/tasks/:taskId(\\d+)", (): vo
      });
 
      it("should reject if data is invalid, update task operation", async (): Promise<void> => {
-          const login: Response = await supertest(webApplicaiton)
+          const login: Response = await supertest(app)
                .post("/api/v1/users/login")
                .send({
                     email: "example@example.com",
@@ -469,7 +469,7 @@ describe("Test update task operation -> PUT /api/v1/tasks/:taskId(\\d+)", (): vo
           expect(login.body.data.email).toBe("example@example.com");
 
           if (getTask) {
-               const update: Response = await supertest(webApplicaiton)
+               const update: Response = await supertest(app)
                     .put(`/api/v1/tasks/${getTask?.id + 1}`)
                     .set("Cookie", `${token}`)
                     .send({
@@ -490,7 +490,7 @@ describe("Test update task operation -> PUT /api/v1/tasks/:taskId(\\d+)", (): vo
      });
 
      it("should reject if token invalid, update task operation", async (): Promise<void> => {
-          const login: Response = await supertest(webApplicaiton)
+          const login: Response = await supertest(app)
                .post("/api/v1/users/login")
                .send({
                     email: "example@example.com",
@@ -508,7 +508,7 @@ describe("Test update task operation -> PUT /api/v1/tasks/:taskId(\\d+)", (): vo
           expect(login.body.data.email).toBe("example@example.com");
 
           if (getTask) {
-               const update: Response = await supertest(webApplicaiton)
+               const update: Response = await supertest(app)
                     .put(`/api/v1/tasks/${getTask?.id}`)
                     .set("Cookie", `salah`)
                     .send({
@@ -545,7 +545,7 @@ describe("Test delete Task operation -> DELETE /api/v1/tasks/:taskId(\\d+)", ():
      });
 
      it("should to be able delete Task", async (): Promise<void> => {
-          const login: Response = await supertest(webApplicaiton)
+          const login: Response = await supertest(app)
                .post("/api/v1/users/login")
                .send({
                     email: "example@example.com",
@@ -562,7 +562,7 @@ describe("Test delete Task operation -> DELETE /api/v1/tasks/:taskId(\\d+)", ():
           expect(login.body.data.username).toBe("example");
           expect(login.body.data.email).toBe("example@example.com");
 
-          const remove: Response = await supertest(webApplicaiton)
+          const remove: Response = await supertest(app)
                .delete(`/api/v1/tasks/${getTask?.id}`)
                .set("Cookie", `${token}`)
 
@@ -576,7 +576,7 @@ describe("Test delete Task operation -> DELETE /api/v1/tasks/:taskId(\\d+)", ():
      });
 
      it("should reject if task id invalid, delete task operation", async (): Promise<void> => {
-          const login: Response = await supertest(webApplicaiton)
+          const login: Response = await supertest(app)
                .post("/api/v1/users/login")
                .send({
                     email: "example@example.com",
@@ -594,7 +594,7 @@ describe("Test delete Task operation -> DELETE /api/v1/tasks/:taskId(\\d+)", ():
           expect(login.body.data.email).toBe("example@example.com");
 
           if (getTask) {
-               const remove: Response = await supertest(webApplicaiton)
+               const remove: Response = await supertest(app)
                     .delete(`/api/v1/tasks/${getTask?.id + 1}`)
                     .set("Cookie", `${token}`)
 
@@ -609,7 +609,7 @@ describe("Test delete Task operation -> DELETE /api/v1/tasks/:taskId(\\d+)", ():
      });
 
      it("should reject if token is invalid, delete task operation", async (): Promise<void> => {
-          const login: Response = await supertest(webApplicaiton)
+          const login: Response = await supertest(app)
                .post("/api/v1/users/login")
                .send({
                     email: "example@example.com",
@@ -627,7 +627,7 @@ describe("Test delete Task operation -> DELETE /api/v1/tasks/:taskId(\\d+)", ():
           expect(login.body.data.email).toBe("example@example.com");
 
           if (getTask) {
-               const remove: Response = await supertest(webApplicaiton)
+               const remove: Response = await supertest(app)
                     .delete(`/api/v1/tasks/${getTask?.id + 1}`)
                     .set("Cookie", `salah`)
 
@@ -662,7 +662,7 @@ describe("Test filter Task operation, GET -> /api/v1/task/filter", (): void => {
      });
 
      it("should to be able a filter task by status TODO", async (): Promise<void> => {
-          const login: Response = await supertest(webApplicaiton)
+          const login: Response = await supertest(app)
                .post("/api/v1/users/login")
                .send({
                     email: "example@example.com",
@@ -678,7 +678,7 @@ describe("Test filter Task operation, GET -> /api/v1/task/filter", (): void => {
           expect(login.body.data.username).toBe("example");
           expect(login.body.data.email).toBe("example@example.com");
 
-          const filter: Response = await supertest(webApplicaiton)
+          const filter: Response = await supertest(app)
                .get("/api/v1/tasks/filter")
                .query({ status: "TODO"})
                .set("Cookie", `${token}`)
@@ -693,7 +693,7 @@ describe("Test filter Task operation, GET -> /api/v1/task/filter", (): void => {
      });
 
      it("should to be able a filter task by status PROGRESS", async (): Promise<void> => {
-          const login: Response = await supertest(webApplicaiton)
+          const login: Response = await supertest(app)
                .post("/api/v1/users/login")
                .send({
                     email: "example@example.com",
@@ -709,7 +709,7 @@ describe("Test filter Task operation, GET -> /api/v1/task/filter", (): void => {
           expect(login.body.data.username).toBe("example");
           expect(login.body.data.email).toBe("example@example.com");
 
-          const filter: Response = await supertest(webApplicaiton)
+          const filter: Response = await supertest(app)
                .get("/api/v1/tasks/filter")
                .query({ status: "PROGRESS"})
                .set("Cookie", `${token}`)
@@ -724,7 +724,7 @@ describe("Test filter Task operation, GET -> /api/v1/task/filter", (): void => {
      });
 
      it("should to be able a filter task by status COMPLETED", async (): Promise<void> => {
-          const login: Response = await supertest(webApplicaiton)
+          const login: Response = await supertest(app)
                .post("/api/v1/users/login")
                .send({
                     email: "example@example.com",
@@ -740,7 +740,7 @@ describe("Test filter Task operation, GET -> /api/v1/task/filter", (): void => {
           expect(login.body.data.username).toBe("example");
           expect(login.body.data.email).toBe("example@example.com");
 
-          const filter: Response = await supertest(webApplicaiton)
+          const filter: Response = await supertest(app)
                .get("/api/v1/tasks/filter")
                .query({ status: "COMPLETED"})
                .set("Cookie", `${token}`)
@@ -756,7 +756,7 @@ describe("Test filter Task operation, GET -> /api/v1/task/filter", (): void => {
      });
 
      it("should reject if data query is invalid", async (): Promise<void> => {
-          const login: Response = await supertest(webApplicaiton)
+          const login: Response = await supertest(app)
                .post("/api/v1/users/login")
                .send({
                     email: "example@example.com",
@@ -772,7 +772,7 @@ describe("Test filter Task operation, GET -> /api/v1/task/filter", (): void => {
           expect(login.body.data.username).toBe("example");
           expect(login.body.data.email).toBe("example@example.com");
 
-          const filter: Response = await supertest(webApplicaiton)
+          const filter: Response = await supertest(app)
                .get("/api/v1/tasks/filter")
                .query({ status: "SALAH"})
                .set("Cookie", `${token}`)
@@ -805,7 +805,7 @@ describe("Test sorting Task operation -> GET /api/v1/tasks", (): void => {
      });
 
      it("should to be able to sort Task", async (): Promise<void> => {
-          const login: Response = await supertest(webApplicaiton)
+          const login: Response = await supertest(app)
                .post("/api/v1/users/login")
                .send({
                     email: "example@example.com",
@@ -821,7 +821,7 @@ describe("Test sorting Task operation -> GET /api/v1/tasks", (): void => {
           expect(login.body.data.username).toBe("example");
           expect(login.body.data.email).toBe("example@example.com");
 
-          const sortTask: Response = await supertest(webApplicaiton)
+          const sortTask: Response = await supertest(app)
                .get("/api/v1/tasks")
                .set("Cookie", `${token}`);
 
@@ -835,7 +835,7 @@ describe("Test sorting Task operation -> GET /api/v1/tasks", (): void => {
      });
 
      it("should to be able to sort Task by order desc", async (): Promise<void> => {
-          const login: Response = await supertest(webApplicaiton)
+          const login: Response = await supertest(app)
                .post("/api/v1/users/login")
                .send({
                     email: "example@example.com",
@@ -851,7 +851,7 @@ describe("Test sorting Task operation -> GET /api/v1/tasks", (): void => {
           expect(login.body.data.username).toBe("example");
           expect(login.body.data.email).toBe("example@example.com");
 
-          const sortTask: Response = await supertest(webApplicaiton)
+          const sortTask: Response = await supertest(app)
                .get("/api/v1/tasks")
                .query({ order: "desc"})
                .set("Cookie", `${token}`);
@@ -866,7 +866,7 @@ describe("Test sorting Task operation -> GET /api/v1/tasks", (): void => {
      });
 
      it("should reject if token is invalid, sorted task operation", async (): Promise<void> => {
-          const login: Response = await supertest(webApplicaiton)
+          const login: Response = await supertest(app)
                .post("/api/v1/users/login")
                .send({
                     email: "example@example.com",
@@ -882,7 +882,7 @@ describe("Test sorting Task operation -> GET /api/v1/tasks", (): void => {
           expect(login.body.data.username).toBe("example");
           expect(login.body.data.email).toBe("example@example.com");
 
-          const sortTask: Response = await supertest(webApplicaiton)
+          const sortTask: Response = await supertest(app)
                .get("/api/v1/tasks")
                .query({ order: "desc"})
                .set("Cookie", `SALAH`);
@@ -914,7 +914,7 @@ describe("Test assign task operation -> Get /api/v1/tasks/:taskId(\\d+)", (): vo
           const getUser: User | null = await TestUtil.getUserTest();
           await TestUtil.createTestTasks(getUser?.id!, "TODO");
 
-          const login: Response = await supertest(webApplicaiton)
+          const login: Response = await supertest(app)
                .post("/api/v1/users/login")
                .send({
                     email: "example@example.com",
@@ -930,7 +930,7 @@ describe("Test assign task operation -> Get /api/v1/tasks/:taskId(\\d+)", (): vo
           expect(login.body.data.username).toBe("example");
           expect(login.body.data.email).toBe("example@example.com");
 
-          const assignTask: Response = await supertest(webApplicaiton)
+          const assignTask: Response = await supertest(app)
                .get(`/api/v1/tasks/assign`)
                .set("Cookie", `${token}`)
 
@@ -946,7 +946,7 @@ describe("Test assign task operation -> Get /api/v1/tasks/:taskId(\\d+)", (): vo
           const getUser: User | null = await TestUtil.getUserTest();
           await TestUtil.createTestTasks(getUser?.id!, "PROGRESS");
 
-          const login: Response = await supertest(webApplicaiton)
+          const login: Response = await supertest(app)
                .post("/api/v1/users/login")
                .send({
                     email: "example@example.com",
@@ -962,7 +962,7 @@ describe("Test assign task operation -> Get /api/v1/tasks/:taskId(\\d+)", (): vo
           expect(login.body.data.username).toBe("example");
           expect(login.body.data.email).toBe("example@example.com");
 
-          const assignTask: Response = await supertest(webApplicaiton)
+          const assignTask: Response = await supertest(app)
                .get(`/api/v1/tasks/assign`)
                .set("Cookie", `${token}`)
 
@@ -978,7 +978,7 @@ describe("Test assign task operation -> Get /api/v1/tasks/:taskId(\\d+)", (): vo
           const getUser: User | null = await TestUtil.getUserTest();
           await TestUtil.createTestTasks(getUser?.id!, "COMPLETED");
 
-          const login: Response = await supertest(webApplicaiton)
+          const login: Response = await supertest(app)
                .post("/api/v1/users/login")
                .send({
                     email: "example@example.com",
@@ -994,7 +994,7 @@ describe("Test assign task operation -> Get /api/v1/tasks/:taskId(\\d+)", (): vo
           expect(login.body.data.username).toBe("example");
           expect(login.body.data.email).toBe("example@example.com");
 
-          const assignTask: Response = await supertest(webApplicaiton)
+          const assignTask: Response = await supertest(app)
                .get(`/api/v1/tasks/assign`)
                .set("Cookie", `${token}`)
 
@@ -1008,7 +1008,7 @@ describe("Test assign task operation -> Get /api/v1/tasks/:taskId(\\d+)", (): vo
      });
 
      it("should reject if token is invalid, assign task operation", async (): Promise<void> => {
-          const login: Response = await supertest(webApplicaiton)
+          const login: Response = await supertest(app)
                .post("/api/v1/users/login")
                .send({
                     email: "example@example.com",
@@ -1024,7 +1024,7 @@ describe("Test assign task operation -> Get /api/v1/tasks/:taskId(\\d+)", (): vo
           expect(login.body.data.username).toBe("example");
           expect(login.body.data.email).toBe("example@example.com");
 
-          const assignTask: Response = await supertest(webApplicaiton)
+          const assignTask: Response = await supertest(app)
                .get(`/api/v1/tasks/assign`)
                .set("Cookie", `SALAH`)
 
