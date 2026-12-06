@@ -7,7 +7,7 @@ It provides user registration and cookie-based JWT authentication, profile manag
 
 ### User Management API
 - **Register:** Register a new user.
-- **Login:** Authenticate a user and receive a JWT in an `httpOnly` cookie.
+- **Login:** Authenticate a user and receive a JWT in an httpOnly cookie.
 - **Get Profile:** Retrieve the current user's profile.
 - **Update Profile:** Update the current user's username and/or email.
 - **Change Password:** Change the current user's password.
@@ -18,8 +18,8 @@ It provides user registration and cookie-based JWT authentication, profile manag
 - **Get Task By ID:** Retrieve a task by its ID.
 - **Update Task:** Update a task's details.
 - **Delete Task:** Delete a task by its ID.
-- **Filter Tasks:** Filter tasks by status (`TODO`, `PROGRESS`, `COMPLETED`).
-- **Sort Tasks:** Sort tasks by due date (`asc` or `desc`).
+- **Filter Tasks:** Filter tasks by status ("TODO", "PROGRESS", "COMPLETED").
+- **Sort Tasks:** Sort tasks by due date ("asc" or "desc").
 - **Assign Task:** Retrieve a past-due task that is not completed yet.
 
 ## How to Run
