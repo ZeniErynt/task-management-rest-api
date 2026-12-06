@@ -1,134 +1,109 @@
 import { NextFunction, Response } from "express";
 import { RequestUserValidator } from "../types/request-middleware";
-import { CreateRequest, DeleteRequest, FilterRequest, SortingRequest, TaskOperationOutcome, UpdateRequest } from "../model/task-management";
-import { ZodError } from "zod";
 import { TaskService } from "../service/task-service";
-import { ResponseError } from "../error/response-error";
-import { Prisma } from "@prisma/client";
-import { HttpResponseDispatcher } from "../util/sendJsonResponsUtil";
+import { HttpResponse } from "../util/http-response";
+import { Validation } from "../validation/validation";
+import { 
+     TaskCreateRequest, 
+     TaskFilterRequest, 
+     TaskSortRequest, 
+     TaskResponse, 
+     TaskUpdateRequest, 
+     TaskRules 
+} from "../model/task";
 
 export class TaskController {
 
-     public static async submitCreateTask(request: RequestUserValidator, response: Response, next: NextFunction): Promise<void> {
+     public static async createTask(req: RequestUserValidator, res: Response, next: NextFunction): Promise<void> {
           try {
-               const createTaskRequest: CreateRequest = {
-                    ...request.body,
-                    user_id: request.user?.id
-               }
+               const request: TaskCreateRequest = Validation.validate(TaskRules.create, req.body);
 
-               const submitCreateTaskConfirmation: TaskOperationOutcome | ZodError = 
-                    await TaskService.createTask(createTaskRequest);
-          
-               HttpResponseDispatcher
-                    .dispatchJsonResponse(response, 200, "Create task successfully", submitCreateTaskConfirmation, {});
+               const task: TaskResponse = await TaskService.createTask(req.user!.id, request);
+
+               HttpResponse.json(res, 200, "Create task successfully", task, {});
           } catch (error) {
                next(error);
           }
      }
 
-     public static async submitGetAllTasks(request: RequestUserValidator, response: Response, next: NextFunction): Promise<void> {
-          try {
-               const submitGetAllTasksConfirmation: TaskOperationOutcome[] = 
-                    await TaskService.getAllTasks(request.user?.id!);
-          
-               HttpResponseDispatcher
-                    .dispatchJsonResponse(response, 200, "Tasks retrieved successfully", submitGetAllTasksConfirmation, {})
-          } catch (error) {
-               next(error)
+     public static async getAllTasks(req: RequestUserValidator, res: Response, next: NextFunction): Promise<void> {
+          if (req.query.sortBy || req.query.order) {
+               return TaskController.sortTasks(req, res, next);
           }
-     }
 
-     public static async submitGetTaskByID(request: RequestUserValidator, response: Response, next: NextFunction): Promise<void> {
           try {
-               const submitGetTaskByIDConfirmation: TaskOperationOutcome | ResponseError = 
-                    await TaskService.getTaskByID(Number(request.params.taskId));
-          
-               HttpResponseDispatcher
-                    .dispatchJsonResponse(response, 200, "Tasks retrieved successfully", submitGetTaskByIDConfirmation, {});
+               const tasks: TaskResponse[] = await TaskService.getAllTasks(req.user!.id);
+
+               HttpResponse.json(res, 200, "Tasks retrieved successfully", tasks, {});
           } catch (error) {
                next(error);
           }
      }
 
-     public static async submitUpdateTask(request: RequestUserValidator, response: Response, next: NextFunction): Promise<void> {
+     public static async getTaskById(req: RequestUserValidator, res: Response, next: NextFunction): Promise<void> {
           try {
-               const createPayload: UpdateRequest = {
-                    id: Number(request.params.taskId),
-                    ...request.body,
-                    user_id: request.user?.id
-               };
+               const task: TaskResponse = await TaskService.getTaskById(req.user!.id, Number(req.params.taskId));
 
-               const submitUpdateTaskConfirmation: TaskOperationOutcome | ResponseError | ZodError = 
-                    await TaskService.updateTask(createPayload);
-          
-               HttpResponseDispatcher
-                    .dispatchJsonResponse(response, 200, "Task updated successfully", submitUpdateTaskConfirmation, {});
-          } catch (error) {
-               next(error)
-          }
-     }
-
-     public static async submitDeleteTask(request: RequestUserValidator, response: Response, next: NextFunction): Promise<void> {
-          try {
-               const deleteTaskRequest: DeleteRequest = {
-                    userId: request.user?.id!,
-                    taskId: Number(request.params.taskId)
-               };
-
-               const submitDeleteTaskConfirmation: TaskOperationOutcome | ResponseError = 
-                    await TaskService.deleteTask(deleteTaskRequest);
-
-               HttpResponseDispatcher
-                    .dispatchJsonResponse(response, 200, "Deleted task successsfully", "OK", {});
+               HttpResponse.json(res, 200, "Task retrieved successfully", task, {});
           } catch (error) {
                next(error);
           }
      }
 
-     public static async submitFilterTasks(request: RequestUserValidator, response: Response, next: NextFunction): Promise<void> {
+     public static async updateTask(req: RequestUserValidator, res: Response, next: NextFunction): Promise<void> {
           try {
-               const filterTaskRequest: FilterRequest = {
-                    userId: request.user?.id!,
-                    status: String(request.query.status)
-               }
-          
-               const submitFilterTaskConfirmation: TaskOperationOutcome[] | ResponseError = 
-                    await TaskService.filterTasks(filterTaskRequest);
+               const request: TaskUpdateRequest = Validation.validate(TaskRules.update, req.body);
 
-               HttpResponseDispatcher.dispatchJsonResponse(response, 200, "Tasks retrieved successfully", submitFilterTaskConfirmation, {});
-          } catch (error) {
-               next(error);
-          }
-     }
-     
-     public static async submitSortingTasks(request: RequestUserValidator, response: Response, next: NextFunction): Promise<void> {
-          try {
-               const sortingTaskRequest: SortingRequest = {
-                    userId: request.user?.id!,
-                    sortBy: request.query.sortBy ? String(request.query.sortBy) : "dueDate",
-                    order: request.query.order ? Prisma.SortOrder.desc : "asc"
-               }
+               const task: TaskResponse = await TaskService.updateTask(req.user!.id, Number(req.params.taskId), request);
 
-               const submitSortingTaskConfirmation: TaskOperationOutcome[] | ResponseError = 
-                    await TaskService.sortingTasks(sortingTaskRequest);
-
-          
-               HttpResponseDispatcher
-                    .dispatchJsonResponse(response, 200, "Tasks retrieved successfully", submitSortingTaskConfirmation, {});
+               HttpResponse.json(res, 200, "Task updated successfully", task, {});
           } catch (error) {
                next(error);
           }
      }
 
-     public static async submitAssignTask(request: RequestUserValidator, response: Response, next: NextFunction): Promise<void> {
+     public static async deleteTask(req: RequestUserValidator, res: Response, next: NextFunction): Promise<void> {
           try {
-               const submitAssignTaskConfirmation: TaskOperationOutcome | ResponseError = 
-                    await TaskService.assignTask(Number(request.user?.id));
+               await TaskService.deleteTask(req.user!.id, Number(req.params.taskId));
 
-               HttpResponseDispatcher
-                    .dispatchJsonResponse(response, 200, "Task retrieved successfully", submitAssignTaskConfirmation, {});
+               HttpResponse.json(res, 200, "Deleted task successfully", "OK", {});
           } catch (error) {
                next(error);
           }
      }
+
+     public static async filterTasks(req: RequestUserValidator, res: Response, next: NextFunction): Promise<void> {
+          try {
+               const request: TaskFilterRequest = { status: String(req.query.status ?? "") };
+
+               const tasks: TaskResponse[] = await TaskService.filterTasks(req.user!.id, request);
+
+               HttpResponse.json(res, 200, "Tasks retrieved successfully", tasks, {});
+          } catch (error) {
+               next(error);
+          }
+     }
+
+     public static async sortTasks(req: RequestUserValidator, res: Response, next: NextFunction): Promise<void> {
+          try {
+               const request: TaskSortRequest = Validation.validate(TaskRules.sort, req.query);
+
+               const tasks: TaskResponse[] = await TaskService.sortTasks(req.user!.id, request);
+
+               HttpResponse.json(res, 200, "Tasks retrieved successfully", tasks, {});
+          } catch (error) {
+               next(error);
+          }
+     }
+
+     public static async assignTask(req: RequestUserValidator, res: Response, next: NextFunction): Promise<void> {
+          try {
+               const task: TaskResponse = await TaskService.assignTask(req.user!.id);
+
+               HttpResponse.json(res, 200, "Task retrieved successfully", task, {});
+          } catch (error) {
+               next(error);
+          }
+     }
+
 }

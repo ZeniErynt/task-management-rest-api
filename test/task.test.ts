@@ -175,6 +175,8 @@ describe("Test get all tasks operation -> GET /api/v1/users/:userId(\\d+)/tasks"
      });
 
      it("should reject if user id is not have tasks, get all operation", async (): Promise<void> => {
+          await TestUtil.deleteTestTask();
+
           const login: Response = await supertest(webApplicaiton)
                .post("/api/v1/users/login")
                .send({
@@ -521,7 +523,7 @@ describe("Test update task operation -> PUT /api/v1/tasks/:taskId(\\d+)", (): vo
                expect(update.statusCode).toBe(401);
                expect(update.body.success).toBeFalsy();
                expect(update.body.message).toBeDefined();
-               expect(update.body.errros).toBeDefined();
+               expect(update.body.errors).toBeDefined();
                expect(update.body.data.data).toBeUndefined();
           }
      });
@@ -647,8 +649,10 @@ describe("Test filter Task operation, GET -> /api/v1/task/filter", (): void => {
           await TestUtil.createTestUser();
 
           const getUser: User | null = await TestUtil.getUserTest();
-          for (let i = 1; i <= 10; i++) {
-               await TestUtil.createTestTasks(getUser?.id!)
+          for (const status of ["TODO", "PROGRESS", "COMPLETED"] as const) {
+               for (let i = 1; i <= 10; i++) {
+                    await TestUtil.createTestTasks(getUser?.id!, status);
+               }
           }
      });
 
@@ -899,8 +903,6 @@ describe("Test assign task operation -> Get /api/v1/tasks/:taskId(\\d+)", (): vo
      beforeEach(async (): Promise<void> => {
           await TestUtil.createTestUser();
 
-          const getUser: User | null = await TestUtil.getUserTest();
-          await TestUtil.createTestTasks(getUser?.id!)
      });
 
      afterEach(async (): Promise<void> => {
@@ -908,7 +910,10 @@ describe("Test assign task operation -> Get /api/v1/tasks/:taskId(\\d+)", (): vo
           await TestUtil.deleteTestUser();
      });
 
-     it("should to be able a assing taks by id", async (): Promise<void> => {
+     it("should to be able to assign a TODO task", async (): Promise<void> => {
+          const getUser: User | null = await TestUtil.getUserTest();
+          await TestUtil.createTestTasks(getUser?.id!, "TODO");
+
           const login: Response = await supertest(webApplicaiton)
                .post("/api/v1/users/login")
                .send({
@@ -937,7 +942,10 @@ describe("Test assign task operation -> Get /api/v1/tasks/:taskId(\\d+)", (): vo
           expect(assignTask.body.data).toBeDefined();
      });
 
-     it("should to be able a assing taks by id", async (): Promise<void> => {
+     it("should to be able to assign a PROGRESS task", async (): Promise<void> => {
+          const getUser: User | null = await TestUtil.getUserTest();
+          await TestUtil.createTestTasks(getUser?.id!, "PROGRESS");
+
           const login: Response = await supertest(webApplicaiton)
                .post("/api/v1/users/login")
                .send({
@@ -966,7 +974,10 @@ describe("Test assign task operation -> Get /api/v1/tasks/:taskId(\\d+)", (): vo
           expect(assignTask.body.data).toBeDefined();
      });
 
-     it("should reject if userId is not have taks", async (): Promise<void> => {
+     it("should reject if user only has COMPLETED tasks", async (): Promise<void> => {
+          const getUser: User | null = await TestUtil.getUserTest();
+          await TestUtil.createTestTasks(getUser?.id!, "COMPLETED");
+
           const login: Response = await supertest(webApplicaiton)
                .post("/api/v1/users/login")
                .send({

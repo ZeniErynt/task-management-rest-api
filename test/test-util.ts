@@ -1,4 +1,4 @@
-import { Task, User } from '@prisma/client';
+import { Status, Task, User } from '@prisma/client';
 import { prismaClient } from './../src/app/database';
 import bcrypt from 'bcrypt';
 
@@ -15,7 +15,7 @@ export class TestUtil {
 
      public static async deleteTestUser(): Promise<void> {
           await prismaClient.user.deleteMany({
-               where: { username: "example" }
+               where: { username: { in: ["example", "newusername"] } }
           });
      }
 
@@ -25,13 +25,13 @@ export class TestUtil {
           });
      }
 
-     public static async createTestTasks(userId: number): Promise<void> {
+     public static async createTestTasks(userId: number, status: Status = "COMPLETED"): Promise<void> {
           await prismaClient.task.create({
                data: {
                     title: "Task 1",
                     description: "Description of Task 1",
                     dueDate: String(Date.now()),
-                    status: "COMPLETED",
+                    status: status,
                     user_id: userId
                }
           });

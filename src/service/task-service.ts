@@ -1,164 +1,135 @@
 import { Status, Task } from "@prisma/client";
-import { CreateRequest, DeleteRequest, FilterRequest, SortingRequest, TaskOperationOutcome, UpdateRequest, convertToTaskResponseOutcome } from "../model/task-management";
-import { Validation } from "../validation/validation";
-import { TaskValidationRules } from "../validation/task-validation";
 import { prismaClient } from "../app/database";
-import { ResponseError } from "../error/response-error";
-import { ZodError } from "zod";
+import { 
+     TaskCreateRequest, 
+     TaskFilterRequest, 
+     TaskSortRequest, 
+     TaskResponse, 
+     TaskUpdateRequest, 
+     toTaskResponse, 
+     TaskNotFoundError, 
+     TaskInvalidStatusError 
+} from "../model/task";
 
 export class TaskService {
 
-     public static async createTask(createRequest: CreateRequest): Promise<TaskOperationOutcome | ZodError> {
-          Validation.validate(TaskValidationRules.CREATE_TASK_VALIDATION_RULES, createRequest);
-
-          const createRecord: Task = await prismaClient.task.create({
-               data: createRequest
+     public static async createTask(userId: number, req: TaskCreateRequest): Promise<TaskResponse> {
+          const task: Task = await prismaClient.task.create({
+               data: { ...req, user_id: userId }
           });
 
-          return convertToTaskResponseOutcome(createRecord);
+          return toTaskResponse(task);
      }
 
-     public static async getAllTasks(userId: number): Promise<TaskOperationOutcome[]> {
-          const findTasksByUserId: Task[] = await prismaClient.task.findMany({
+     public static async getAllTasks(userId: number): Promise<TaskResponse[]> {
+          const tasks: Task[] = await prismaClient.task.findMany({
                where: { user_id: userId }
           });
 
-          if (findTasksByUserId.length < 1) {
-               throw new ResponseError(404, "No task found matching the criteria", "Task not found");
+          if (tasks.length < 1) {
+               throw new TaskNotFoundError(404, "No task found matching the criteria", "Task not found");
           }
 
-          return findTasksByUserId.map(record => convertToTaskResponseOutcome(record));
+          return tasks.map(toTaskResponse);
      }
 
-     public static async getTaskByID(taskId: number): Promise<TaskOperationOutcome | ResponseError> {
-          const findTasksById: Task | null = await prismaClient.task.findFirst({
-               where: { id: taskId }
+     public static async getTaskById(userId: number, taskId: number): Promise<TaskResponse> {
+          const task: Task | null = await prismaClient.task.findFirst({
+               where: { id: taskId, user_id: userId }
           });
 
-          if (!findTasksById) {
-               throw new ResponseError(404, "No task found matching the criteria", "Task not found");
+          if (!task) {
+               throw new TaskNotFoundError(404, "No task found matching the criteria", "Task not found");
           }
 
-          return convertToTaskResponseOutcome(findTasksById);
+          return toTaskResponse(task);
      }
 
-     public static async updateTask(updateRequest: UpdateRequest): Promise<TaskOperationOutcome | ResponseError | ZodError> {
-          Validation.validate(TaskValidationRules.UPDATED_VALIDATION_RULES, updateRequest);
-
-          const checkTaskMustExist: Task | null = await prismaClient.task.findFirst({
-               where: { id: updateRequest.id, user_id: updateRequest.user_id }
+     public static async updateTask(userId: number, taskId: number, req: TaskUpdateRequest): Promise<TaskResponse> {
+          const existingTask: Task | null = await prismaClient.task.findFirst({
+               where: { id: taskId, user_id: userId }
           });
 
-          if (!checkTaskMustExist) {
-               throw new ResponseError(404, "Rejected to update a task", "Task not found");
+          if (!existingTask) {
+               throw new TaskNotFoundError(404, "Rejected to update a task", "Task not found");
           }
 
-          const updateRecordTask: Task = await prismaClient.task.update({
-               where: { id: checkTaskMustExist.id, user_id: checkTaskMustExist.user_id }, 
-               data: updateRequest
+          const task: Task = await prismaClient.task.update({
+               where: { id: existingTask.id, user_id: existingTask.user_id },
+               data: req
           });
 
-          return convertToTaskResponseOutcome(updateRecordTask);
+          return toTaskResponse(task);
      }
 
-     public static async deleteTask(deleteRequest: DeleteRequest): Promise<TaskOperationOutcome | ResponseError> {
-          const checkTaskMustExist: Task | null = await prismaClient.task.findFirst({
-               where: { id: deleteRequest.taskId, user_id: deleteRequest.userId }
+     public static async deleteTask(userId: number, taskId: number): Promise<TaskResponse> {
+          const existingTask: Task | null = await prismaClient.task.findFirst({
+               where: { id: taskId, user_id: userId }
           });
 
-          if (!checkTaskMustExist) {
-               throw new ResponseError(404, "Rejected to delete a task", "Task not found");
+          if (!existingTask) {
+               throw new TaskNotFoundError(404, "Rejected to delete a task", "Task not found");
           }
 
-          const deleteRecordTask: Task = await prismaClient.task.delete({
-               where: { id: checkTaskMustExist.id, user_id: checkTaskMustExist.user_id }
+          const task: Task = await prismaClient.task.delete({
+               where: { id: existingTask.id, user_id: existingTask.user_id }
           });
 
-          return convertToTaskResponseOutcome(deleteRecordTask);
+          return toTaskResponse(task);
      }
 
-     public static async filterTasks(filterRequest: FilterRequest): Promise<TaskOperationOutcome[]> {
-          const statusEmumValue: Status = 
-               Status[filterRequest.status.toUpperCase() as keyof typeof Status];
+     public static async filterTasks(userId: number, req: TaskFilterRequest): Promise<TaskResponse[]> {
+          const status: Status | undefined = Object.values(Status).find(value => value === req.status.toUpperCase());
 
-          if (!statusEmumValue) {
-               throw new ResponseError(404, "Invalid status query parameter", 
+          if (!status) {
+               throw new TaskInvalidStatusError(404, "Invalid status query parameter",
                     "The status parameter must be one of the following values: TODO, PROGRESS, COMPLETED");
           }
 
-          const filterTaskByStatus: Task[] = await prismaClient.task.findMany({
-               where: { user_id: filterRequest.userId, status: statusEmumValue }
+          const tasks: Task[] = await prismaClient.task.findMany({
+               where: { user_id: userId, status: status }
           });
 
-          if (filterTaskByStatus.length < 1) {
-               throw new ResponseError(404, "No task found matching the criteria", "Tasks not found");
+          if (tasks.length < 1) {
+               throw new TaskNotFoundError(404, "No task found matching the criteria", "Tasks not found");
           }
 
-          return filterTaskByStatus.map(record => convertToTaskResponseOutcome(record));
+          return tasks.map(toTaskResponse);
      }
 
-     public static async sortingTasks(sortingRequest: SortingRequest): Promise<TaskOperationOutcome[]> {
-          const sortTaskByDueDate: Task[] = await prismaClient.task.findMany({
+     public static async sortTasks(userId: number, req: TaskSortRequest): Promise<TaskResponse[]> {
+          const tasks: Task[] = await prismaClient.task.findMany({
                where: {
-                    AND: [
-                         {
-                              user_id: sortingRequest.userId, // Cari berdasarkan user id yang diberikan
-                         },
-                         {
-                              dueDate: {
-                                   lte: String(Date.now()) // Cari berdasarkan tanggal jatuh tempo yang lebih awal atau sama dengan tanggal sekarang
-                              }
-                         }
-                    ]
+                    user_id: userId,
+                    dueDate: { lte: String(Date.now()) }
                },
-               orderBy: [
-                    {
-                         dueDate: sortingRequest.order // Urutkan tasks berdasarkan dueDate (asc/desc) berdasarkan order yang diberkan default (asc)
-                    }
-               ]
+               orderBy: { dueDate: req.order }
           });
 
-          // Jika tidak ada task yang ditemukan, berikan ResponseError
-          if (sortTaskByDueDate.length < 1) {
-               throw new ResponseError(404, "No task found matching the criteria", "Tasks not found");
+          if (tasks.length < 1) {
+               throw new TaskNotFoundError(404, "No task found matching the criteria", "Tasks not found");
           }
 
-          return sortTaskByDueDate.map(record => convertToTaskResponseOutcome(record));
+          return tasks.map(toTaskResponse);
      }
 
-     public static async assignTask(userId: number): Promise<TaskOperationOutcome | ResponseError> {
-          const foundTasksInDatabase: Task | null= await prismaClient.task.findFirst({
+     public static async assignTask(userId: number): Promise<TaskResponse> {
+          const task: Task | null = await prismaClient.task.findFirst({
                where: {
-                    AND: [
-                         {    
-                              user_id: userId, // Cari tasks berdasarkan user id yang diberikan
-                         },
-                         {
-                              dueDate: {
-                                   lte: String(Date.now()) // Cari berdasarkan dengan tanggal jatuh tempo yang lebih awal atau sama dengan tanggal sekarang
-                              }
-                         }
-                    ],
+                    user_id: userId,
+                    dueDate: { lte: String(Date.now()) },
                     OR: [
-                         {
-                              description: {
-                                   startsWith: " " // Cari berdasarkan kondisi dengan deskripsi yang dimulai dengan string tertentu
-                              }
-                         },
-                         {
-                              status: {
-                                   not: "COMPLETED" // @status: Cari task yang statusnya bukan "COMPLETED"
-                              }
-                         }
+                         { description: { startsWith: " " } },
+                         { status: { not: "COMPLETED" } }
                     ]
                }
           });
 
-          if (!foundTasksInDatabase) {
-               throw new ResponseError(404, "No task found matching the criteria", "Task not found")
+          if (!task) {
+               throw new TaskNotFoundError(404, "No task found matching the criteria", "Task not found");
           }
 
-          return convertToTaskResponseOutcome(foundTasksInDatabase);
+          return toTaskResponse(task);
      }
 
 }
