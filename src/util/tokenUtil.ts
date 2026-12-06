@@ -7,7 +7,7 @@ export class TokenUtil {
      }
 
      public static async sign(payload: JWTPayload, expiresIn: string): Promise<string> {
-          // jose butuh satuan waktu, jadi angka polos (misal "3600") dianggap detik
+          // jose requires a time unit, so a plain number (e.g. "3600") is treated as seconds
           const expirationTime: string = /^\d+$/.test(expiresIn) ? `${expiresIn}s` : expiresIn;
 
           return new SignJWT(payload)

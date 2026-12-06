@@ -14,7 +14,7 @@ services:
       timeout: 5s
       retries: 20
 
-  # Jalanin migrasi Prisma sekali, pakai build stage karena prisma CLI ada di devDependencies
+  # Run Prisma migrations once, using the build stage since the prisma CLI is a devDependency
   migrate:
     build:
       context: .

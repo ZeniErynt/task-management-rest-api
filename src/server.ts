@@ -14,7 +14,7 @@ app.use("/api/v1/users", userRouter);
 app.use("/api/v1/tasks", taskRouter);
 app.use(errorMiddleware);
 
-// Cuma listen kalau dijalankan langsung (node dist/server.js), bukan saat di-import sama test
+// Only listen when run directly (node dist/server.js), not when imported by tests
 if (require.main === module) {
      app.listen(3000, (): void => {
           console.info("Server running on port 3000");

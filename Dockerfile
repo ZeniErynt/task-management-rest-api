@@ -1,8 +1,8 @@
-# Build stage: install semua dependency, generate Prisma client, compile TypeScript
+# Build stage: install all dependencies, generate the Prisma client, compile TypeScript
 FROM node:26-bookworm-slim AS build
 WORKDIR /app
 
-# openssl dibutuhin Prisma, python3/make/g++ buat compile bcrypt kalau prebuilt-nya nggak ada
+# openssl is required by Prisma, python3/make/g++ are needed to compile bcrypt when no prebuilt binary is available
 RUN apt-get update \
      && apt-get install -y --no-install-recommends openssl python3 make g++ \
      && rm -rf /var/lib/apt/lists/*
@@ -17,7 +17,7 @@ COPY tsconfig.json ./
 COPY src ./src
 RUN npm run build && npm prune --omit=dev
 
-# Runtime stage: cuma bawa hasil build + production dependency
+# Runtime stage: only the build output and production dependencies
 FROM node:26-bookworm-slim
 WORKDIR /app
 
