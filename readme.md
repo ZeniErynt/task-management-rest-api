@@ -54,7 +54,7 @@ docker compose down
 # Requires Node.js 26 and a running MySQL 8 instance.
 
 # Clone the repository
-git clone https://github.com/ZeniErynt/Tasks-Management-API.git
+git clone https://github.com/ZeniErynt/task-management-rest-api.git
 cd Tasks-Management-API
 
 # Create the environment file from the template
