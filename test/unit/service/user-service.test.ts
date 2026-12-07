@@ -6,7 +6,7 @@ import { ErrUserAlreadyExists, ErrUserIncorrectPassword, ErrUserInvalidCredentia
 
 function mockUserRepository(): jest.Mocked<UserRepository> {
      return {
-          countByUsername: jest.fn(),
+          countByUsernameOrEmail: jest.fn(),
           findByEmail: jest.fn(),
           findById: jest.fn(),
           create: jest.fn(),
@@ -31,8 +31,8 @@ describe("UserService", (): void => {
 
      describe("register", (): void => {
 
-          it("should reject when the username is already taken", async (): Promise<void> => {
-               userRepository.countByUsername.mockResolvedValue(1);
+          it("should reject when the username or email is already taken", async (): Promise<void> => {
+               userRepository.countByUsernameOrEmail.mockResolvedValue(1);
 
                await expect(userService.register({ username: "example", email: "example@example.com", password: "Password123" }))
                     .rejects.toBeInstanceOf(ErrUserAlreadyExists);
@@ -40,7 +40,7 @@ describe("UserService", (): void => {
           });
 
           it("should store a hashed password and return the user without it", async (): Promise<void> => {
-               userRepository.countByUsername.mockResolvedValue(0);
+               userRepository.countByUsernameOrEmail.mockResolvedValue(0);
                userRepository.create.mockImplementation(async (data) => ({ id: 1, ...data }) as User);
 
                const response = await userService.register({ username: "example", email: "example@example.com", password: "Password123" });
@@ -105,8 +105,18 @@ describe("UserService", (): void => {
                expect(userRepository.update).not.toHaveBeenCalled();
           });
 
+          it("should reject when the new username or email belongs to another user", async (): Promise<void> => {
+               userRepository.findById.mockResolvedValue(user);
+               userRepository.countByUsernameOrEmail.mockResolvedValue(1);
+
+               await expect(userService.updateProfile(1, { email: "taken@example.com" })).rejects.toBeInstanceOf(ErrUserAlreadyExists);
+               expect(userRepository.countByUsernameOrEmail).toHaveBeenCalledWith(undefined, "taken@example.com", 1);
+               expect(userRepository.update).not.toHaveBeenCalled();
+          });
+
           it("should update only the given user id", async (): Promise<void> => {
                userRepository.findById.mockResolvedValue(user);
+               userRepository.countByUsernameOrEmail.mockResolvedValue(0);
                userRepository.update.mockResolvedValue({ ...user, username: "newname" });
 
                const response = await userService.updateProfile(1, { username: "newname" });

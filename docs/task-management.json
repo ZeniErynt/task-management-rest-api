@@ -1,8 +1,9 @@
 {
-     "openapi":"3.0.2",
+     "openapi": "3.0.3",
      "info": {
-          "version":"1.0",
-          "title":"Task Management System RESTful API",
+          "title": "Tasks Management API - Task Management",
+          "version": "1.0",
+          "description": "Manage the current user's tasks. Every task is scoped to its owner: a task that belongs to another user behaves as if it does not exist. Every response uses the same envelope: `success`, `message`, `data`, and `errors`.",
           "contact": {
                "name": "Muhammad Zaini Gunanda",
                "email": "muhammadzainigunanda@gmail.com"
@@ -10,62 +11,40 @@
      },
      "servers": [
           {
-               "url":"http://localhost:3000/"
+               "url": "http://localhost:3000/api/v1",
+               "description": "Local"
+          }
+     ],
+     "tags": [
+          {
+               "name": "Task Management",
+               "description": "CRUD, filtering, sorting, and assignment of tasks"
+          }
+     ],
+     "security": [
+          {
+               "cookieAuth": []
           }
      ],
      "paths": {
-          "/api/v1/tasks": {
+          "/tasks": {
                "post": {
-                    "tags": ["Task Management"],
-                    "summary": "Created a Task",
-                    "description": "Endpoint to created a new tasks",
-                    "parameters": [
-                         {
-                              "name": "Authorization",
-                              "in": "header",
-                              "description": "JWT token for Authentication",
-                              "required": true,
-                              "schema": {
-                                   "type": "string"
-                              }
-                         }
+                    "tags": [
+                         "Task Management"
                     ],
+                    "operationId": "createTask",
+                    "summary": "Create a task",
                     "requestBody": {
+                         "required": true,
                          "content": {
                               "application/json": {
                                    "schema": {
-                                        "type": "object",
-                                        "properties": {
-                                             "title": {
-                                                  "required": true,
-                                                  "type": "string",
-                                                  "maximum": 255,
-                                                  "minimum": 1
-                                             },
-                                             "description": {
-                                                  "required": false,
-                                                  "type": "string",
-                                                  "maximum": "500"
-                                             },
-                                             "dueData": {
-                                                  "required": true,
-                                                  "description": "String of number timestamp Unix Epoch",
-                                                  "type": "string", 
-                                                  "maximum": 30
-                                             },
-                                             "status": {
-                                                  "required": true,
-                                                  "description": "string of Enum",
-                                                  "type": "string",
-                                                  "enum": ["TODO", "PROGRES", "COMPLETED"]
-                                             }
-                                             
-                                        }
+                                        "$ref": "#/components/schemas/TaskCreateRequest"
                                    },
                                    "example": {
-                                        "title": "Title of Task",
-                                        "description": "Description of Task",
-                                        "dueData": "1716646162267",
+                                        "title": "Task 1",
+                                        "description": "Description of Task 1",
+                                        "dueDate": "2026-01-01T00:00:00.000Z",
                                         "status": "PROGRESS"
                                    }
                               }
@@ -73,9 +52,35 @@
                     },
                     "responses": {
                          "200": {
-                              "description": "Successfully created Task",
+                              "description": "Task created.",
                               "content": {
                                    "application/json": {
+                                        "schema": {
+                                             "type": "object",
+                                             "required": [
+                                                  "success",
+                                                  "message",
+                                                  "data",
+                                                  "errors"
+                                             ],
+                                             "properties": {
+                                                  "success": {
+                                                       "type": "boolean",
+                                                       "example": true
+                                                  },
+                                                  "message": {
+                                                       "type": "string",
+                                                       "example": "Create task successfully"
+                                                  },
+                                                  "data": {
+                                                       "$ref": "#/components/schemas/Task"
+                                                  },
+                                                  "errors": {
+                                                       "type": "object",
+                                                       "example": {}
+                                                  }
+                                             }
+                                        },
                                         "example": {
                                              "success": true,
                                              "message": "Create task successfully",
@@ -83,560 +88,236 @@
                                                   "id": 1,
                                                   "title": "Task 1",
                                                   "description": "Description of Task 1",
-                                                  "dueData": 1716642989009,
+                                                  "dueDate": 1767225600000,
                                                   "status": "PROGRESS"
                                              },
                                              "errors": {}
-                                        }
-                                   }
-                              }
-                         },
-                         "401": {
-                              "description": "Unauthorized: Missing or invalid token",
-                              "content": {
-                                   "application/json": {
-                                        "example": {
-                                             "success": false,
-                                             "message": "Access denied",
-                                             "errors": "Missing or invalid token",
-                                             "data": {}
-                                        }
-                                   }
-                              }
-                         },
-                         "403": {
-                              "description": "Bad Request: Validation failed",
-                              "content": {
-                                   "application/json": {
-                                        "example": {
-                                             "success": false,
-                                             "message": "Validation failed. Please check your input.",
-                                             "errors": [
-                                                  {
-                                                       "path": "title",
-                                                       "message": "String must contain at least 1 character(s)"
-                                                  },
-                                                  {
-                                                       "path": "status",
-                                                       "message": "Invalid enum value. Expected 'TODO' | 'PROGRESS' | 'COMPLETED'"
-                                                  }
-                                             ],
-                                             "data": {}
-                                        }
-                                   }
-                              }
-                         },
-                         "500": {
-                              "description": "Internal Server Errors",
-                              "content": {
-                                   "application/json": {
-                                        "example": {
-                                             "success": false,
-                                             "message": "Server errors",
-                                             "errors": "Server internal errors",
-                                             "data": {}
-                                        }
-                                   }
-                              }
-                         }
-                    }
-               },
-
-               "get":{
-                    "tags": ["Task Management"],
-                    "summary": "Get All Task",
-                    "description": "Endpoint to get all logged in user Taks",
-                    "parameters": [
-                         {
-                              "name": "Authorization",
-                              "in": "header",
-                              "description": "JWT token for Authentication",
-                              "required": true,
-                              "schema": {
-                                   "type": "string"
-                              }
-                         }
-                    ],
-                    "responses": {
-                         "200": {
-                              "description": "Successfully get all Task",
-                              "content": {
-                                   "application/json": {
-                                        "example": {
-                                             "success": true,
-                                             "message": "Tasks retrieved successfully",
-                                             "data": [
-                                                  {
-                                                       "id": 1,
-                                                       "title": "Title Task 1",
-                                                       "description": "Description of Task 1",
-                                                       "dueData": 1716647985090,
-                                                       "status": "PROGRESS"
-                                                  },
-                                                  {
-                                                       "id": 2,
-                                                       "title": "Title Task 2",
-                                                       "description": "Description of Task 2",
-                                                       "dueData": 1716647985090,
-                                                       "status": "TODO"
-                                                  },
-                                                  {
-                                                       "id": 3,
-                                                       "title": "Title Task 3",
-                                                       "description": "Description of Task 3",
-                                                       "dueData": 1716647985090,
-                                                       "status": "COMPLETED"
-                                                  }
-                                             ],
-                                             "errors": {}
-                                        }
-                                   }
-                              }
-                         },
-                         "401": {
-                              "description": "Unauthorized: Missing or invalid token",
-                              "content": {
-                                   "application/json": {
-                                        "example": {
-                                             "success": false,
-                                             "message": "Access denied",
-                                             "errors": "Missing or invalid token",
-                                             "data": {}
-                                        }
-                                   }
-                              }
-                         },
-                         "404": {
-                              "description": "Bad request: Tasks not found",
-                              "content": {
-                                   "application/json": {
-                                        "example": {
-                                             "success": false,
-                                             "message": "No task found matching the criteria",
-                                             "errors": "Task not found",
-                                             "data": {}
-                                        }
-                                   }
-                              }
-                         },
-                         "500": {
-                              "description": "Internal Server Errors",
-                              "content": {
-                                   "application/json": {
-                                        "example": {
-                                             "success": false,
-                                             "message": "Server errors",
-                                             "errors": "Internal Server Errors",
-                                             "data": {}
-                                        }
-                                   }
-                              }
-                         }
-                    }
-               }
-          },
-
-          "/api/v1/tasks/{taskId}": {
-               "get": {
-                    "tags": ["Task Management"],
-                    "summary": "Get Task By ID",
-                    "description": "Endpoint to get task details by id",
-                    "parameters": [
-                         {
-                              "name": "Authorization",
-                              "in": "header",
-                              "description": "JWT token for Authentication",
-                              "required": true,
-                              "schema": {
-                                   "type": "string"
-                              }
-                         },
-                         {
-                              "name": "taskId",
-                              "in": "path",
-                              "description": "ID of the Task",
-                              "required": true,
-                              "schema": {
-                                   "type": "integer",
-                                   "format": "int64"
-                              }
-                         }
-                    ],
-                    "responses": {
-                         "200": {
-                              "description": "Successfully retrieved all tasks",
-                              "content": {
-                                   "application/json": {
-                                        "example": {
-                                             "success": true,
-                                             "message": "Task retrieved successfully",
-                                             "data": {
-                                                  "id": 1,
-                                                  "title": "Task 1",
-                                                  "description": "Description of Task 1",
-                                                  "dueData": 1716647985090,
-                                                  "status": "PROGRESS"
-                                             },
-                                             "errors": {}
-                                        }
-                                   }
-                              }
-                         },
-                         "404": {
-                              "description": "Bad request: Tasks not found",
-                              "content": {
-                                   "application/json": {
-                                        "example": {
-                                             "success": false,
-                                             "message": "No task found matching the criteria",
-                                             "errors": "Task not found",
-                                             "data": {}
-                                        }
-                                   }
-                              }
-                         },
-                         "401": {
-                              "description": "Unauthorized: Missing or invalid token",
-                              "content": {
-                                   "application/json": {
-                                        "example": {
-                                             "success": false,
-                                             "message": "Access denied",
-                                             "errors": "Missing or invalid token",
-                                             "data": {}
-                                        }
-                                   }
-                              }
-                         },
-                         "500": {
-                              "description": "Internal Server Errors",
-                              "content": {
-                                   "application/json": {
-                                        "example": {
-                                             "success": false,
-                                             "message": "Server errors",
-                                             "errors": "Internal Server Errors",
-                                             "data": {}
-                                        }
-                                   }
-                              }
-                         }
-                    }
-               },
-
-               "put": {
-                    "tags": ["Task Management"],
-                    "summary": "Update Data Task",
-                    "description": "Endpoint to update task details by id.",
-                    "parameters": [
-                         {
-                              "name": "Authorization",
-                              "in": "header",
-                              "description": "JWT token for Authentication",
-                              "required": true,
-                              "schema": {
-                                   "type": "string"
-                              }
-                         },
-                         {
-                              "name": "taskId",
-                              "in": "path",
-                              "description": "ID of the Task",
-                              "required": true,
-                              "schema": {
-                                   "type": "integer",
-                                   "format": "int64"
-                              }
-                         }
-                    ],
-                    "requestBody": {
-                         "content": {
-                              "application/json": {
-                                   "schema": {
-                                        "type": "object",
-                                        "properties": {
-                                             "title": {
-                                                  "required": false,
-                                                  "type": "string",
-                                                  "maximum": 255,
-                                                  "minimum": 1
-                                             },
-                                             "description": {
-                                                  "required": false,
-                                                  "type": "string",
-                                                  "maximum": "500"
-                                             },
-                                             "dueData": {
-                                                  "required": true,
-                                                  "description": "number of timestamp Unix Epoch",
-                                                  "type": "number", 
-                                                  "maximum": 30
-                                             },
-                                             "status": {
-                                                  "required": true,
-                                                  "description": "string of Enum",
-                                                  "type": "string",
-                                                  "enum": ["TODO", "PROGRES", "COMPLETED"]
-                                             }
-                                        },
-                                        "example": {
-                                             "title": "New Title of Task",
-                                             "description": "New Description of Task",
-                                             "dueData": "1716646162267",
-                                             "status": "COMPLETED"
-                                        }
-                                   }
-                              }
-                         }
-                    },
-                    "responses": {
-                         "200": {
-                              "description": "Successfully update data Task",
-                              "content": {
-                                   "application/json": {
-                                        "example": {
-                                             "success": true,
-                                             "message": "Task updated successfully",
-                                             "data": {
-                                                  "id": 1,
-                                                  "title": "New Title Task 1",
-                                                  "description": "New Description of Task 1",
-                                                  "dueData": "1716647985090",
-                                                  "status": "COMPLETED"
-                                             },
-                                             "errors": {}
-                                        }
-                                   }
-                              }
-                         },
-                         "404": {
-                              "description": "Bad request: Task not found",
-                              "content": {
-                                   "application/json": {
-                                        "example": {
-                                             "success": false,
-                                             "message": "Rejected to update a task",
-                                             "errors": "Task not found",
-                                             "data": {}
-                                        }
-                                   }
-                              }
-                         },
-                         "401": {
-                              "description": "Unauthorized: Missing or invalid token",
-                              "content": {
-                                   "application/json": {
-                                        "example": {
-                                             "success": false,
-                                             "message": "Access denied",
-                                             "errors": "Missing or invalid token",
-                                             "data": {}
-                                        }
-                                   }
-                              }
-                         },
-                         "403": {
-                              "description": "Bad Request: Validation failed",
-                              "content": {
-                                   "application/json": {
-                                        "example": {
-                                             "success": false,
-                                             "message": "Validation failed. Please check your input.",
-                                             "errors": [
-                                                  {
-                                                       "path": "title",
-                                                       "message": "String must contain at least 1 character(s)"
-                                                  },
-                                                  {
-                                                       "path": "status",
-                                                       "message": "Invalid enum value. Expected 'TODO' | 'PROGRESS' | 'COMPLETED'"
-                                                  }
-                                             ],
-                                             "data": {}
-                                        }
-                                   }
-                              }
-                         },
-                         "500": {
-                              "description": "Internal Server Errors",
-                              "content": {
-                                   "application/json": {
-                                        "example": {
-                                             "success": false,
-                                             "message": "Server errors",
-                                             "errors": "Internal Server Errors",
-                                             "data": {}
-                                        }
-                                   }
-                              }
-                         }
-                    }
-               },
-
-               "delete": {
-                    "tags": ["Task Management"],
-                    "summary": "Delete Task By ID",
-                    "description": "Endpoint to delete tasks by ID",
-                    "parameters": [
-                         {
-                              "name": "Authorization",
-                              "in": "header",
-                              "description": "JWT token for Authentication",
-                              "required": true,
-                              "schema": {
-                                   "type": "string"
-                              }
-                         },
-                         {
-                              "name": "taskId",
-                              "in": "path",
-                              "description": "ID of the Task",
-                              "required": true,
-                              "schema": {
-                                   "type": "integer",
-                                   "format": "int64"
-                              }
-                         }
-                    ],
-                    "responses": {
-                         "200": {
-                              "description": "Successfully delete Taks",
-                              "content": {
-                                   "application/json": {
-                                        "example": {
-                                             "success": true,
-                                             "message": "Removed task successsfully",
-                                             "data": "OK",
-                                             "errors": {}
-                                        }
-                                   }
-                              }
-                         },
-                         "404": {
-                              "description": "Bad request: Task not found",
-                              "content": {
-                                   "application/json": {
-                                        "example": {
-                                             "success": false,
-                                             "message": "Reject to delete a Task",
-                                             "errors": "Task not found",
-                                             "data": {}
-                                        }
-                                   }
-                              }
-                         },
-                         "401": {
-                              "description": "Unauthorized: Missing or invalid token",
-                              "content": {
-                                   "application/json": {
-                                        "example": {
-                                             "success": false,
-                                             "message": "Access denied",
-                                             "errors": "Missing or invalid token",
-                                             "data": {}
-                                        }
-                                   }
-                              }
-                         },
-                         "500": {
-                              "description": "Internal Server Errors",
-                              "content": {
-                                   "application/json": {
-                                        "example": {
-                                             "success": false,
-                                             "message": "Server errors",
-                                             "errors": "Internal Server Errors",
-                                             "data": {}
-                                        }
-                                   }
-                              }
-                         }
-                    }
-               }
-          },
-
-          "/api/v1/tasks/filter": {
-               "get": {
-                    "tags": ["Task Management"],
-                    "summary": "Get All Taks By Status",
-                    "description": "Endpoint to get all Tasks based on a specific status",
-                    "parameters": [
-                         {
-                              "name": "Authorization",
-                              "in": "header",
-                              "description": "JWT token for Authentication",
-                              "required": true,
-                              "schema": {
-                                   "type": "string"
-                              }
-                         },
-                         {
-                              "name": "status",
-                              "in": "query",
-                              "description": "Status of the Task",
-                              "required": true,
-                              "schema": {
-                                   "type": "string",
-                                   "enum": ["TODO", "PROGRES", "COMPLETED"]
-                              }
-                         }
-                    ],
-                    "responses": {
-                         "200": {
-                              "description": "Successfully retrieved all tasks",
-                              "content": {
-                                   "application/json": {
-                                        "example": {
-                                             "success": true,
-                                             "message": "Tasks retrieved successfully",
-                                             "data": [
-                                                  {
-                                                       "id": 1,
-                                                       "title": "Title Task 1",
-                                                       "description": "Description of Task 1",
-                                                       "dueData": "1716647985090",
-                                                       "status": "PROGRESS"
-                                                  },
-                                                  {
-                                                       "id": 2,
-                                                       "title": "Title Task 2",
-                                                       "description": "Description of Task 2",
-                                                       "dueData": "1716647985090",
-                                                       "status": "PROGRESS"
-                                                  },
-                                                  {
-                                                       "id": 3,
-                                                       "title": "Title Task 3",
-                                                       "description": "Description of Task 3",
-                                                       "dueData": "1716647985090",
-                                                       "status": "PROGRESS"
-                                                  }
-                                             ],
-                                             "errors": {}
-                                        }
-                                   }
-                              }
-                         },
-                         "401": {
-                              "description": "Unauthorized: Missing or invalid token",
-                              "content": {
-                                   "application/json": {
-                                        "example": {
-                                             "success": false,
-                                             "message": "Access denied",
-                                             "errors": "Missing or invalid token",
-                                             "data": {}
                                         }
                                    }
                               }
                          },
                          "400": {
-                              "description": "Bad request: The status query parameter is invalid",
+                              "description": "Validation failed or invalid JSON.",
                               "content": {
                                    "application/json": {
+                                        "schema": {
+                                             "$ref": "#/components/schemas/ErrorResponse"
+                                        },
                                         "examples": {
-                                             "invalidStatusQueryParameter": {
-                                                  "summary": "Invalid status query parameter",
+                                             "validationFailed": {
+                                                  "summary": "Request body or query failed validation",
+                                                  "value": {
+                                                       "success": false,
+                                                       "message": "Validation failed. Please check your input.",
+                                                       "errors": [
+                                                            {
+                                                                 "path": "title",
+                                                                 "message": "String must contain at least 1 character(s)"
+                                                            },
+                                                            {
+                                                                 "path": "status",
+                                                                 "message": "Invalid enum value. Expected 'TODO' | 'PROGRESS' | 'COMPLETED', received 'DONE'"
+                                                            }
+                                                       ],
+                                                       "data": {}
+                                                  }
+                                             },
+                                             "invalidJson": {
+                                                  "summary": "Request body is not valid JSON",
+                                                  "value": {
+                                                       "success": false,
+                                                       "message": "Invalid JSON body",
+                                                       "errors": "Unexpected end of JSON input",
+                                                       "data": {}
+                                                  }
+                                             }
+                                        }
+                                   }
+                              }
+                         },
+                         "401": {
+                              "$ref": "#/components/responses/Unauthorized"
+                         },
+                         "500": {
+                              "$ref": "#/components/responses/InternalServerError"
+                         }
+                    }
+               },
+               "get": {
+                    "tags": [
+                         "Task Management"
+                    ],
+                    "operationId": "getAllTasks",
+                    "summary": "Get all tasks, optionally sorted by due date",
+                    "description": "Without `order` the tasks come in creation order. An empty list is returned when the user has no tasks.",
+                    "parameters": [
+                         {
+                              "name": "order",
+                              "in": "query",
+                              "required": false,
+                              "description": "Sort by `dueDate`. An unknown value falls back to `asc`.",
+                              "schema": {
+                                   "type": "string",
+                                   "enum": [
+                                        "asc",
+                                        "desc"
+                                   ]
+                              }
+                         }
+                    ],
+                    "responses": {
+                         "200": {
+                              "description": "The user's tasks.",
+                              "content": {
+                                   "application/json": {
+                                        "schema": {
+                                             "type": "object",
+                                             "required": [
+                                                  "success",
+                                                  "message",
+                                                  "data",
+                                                  "errors"
+                                             ],
+                                             "properties": {
+                                                  "success": {
+                                                       "type": "boolean",
+                                                       "example": true
+                                                  },
+                                                  "message": {
+                                                       "type": "string",
+                                                       "example": "Tasks retrieved successfully"
+                                                  },
+                                                  "data": {
+                                                       "type": "array",
+                                                       "items": {
+                                                            "$ref": "#/components/schemas/Task"
+                                                       }
+                                                  },
+                                                  "errors": {
+                                                       "type": "object",
+                                                       "example": {}
+                                                  }
+                                             }
+                                        },
+                                        "example": {
+                                             "success": true,
+                                             "message": "Tasks retrieved successfully",
+                                             "data": [
+                                                  {
+                                                       "id": 1,
+                                                       "title": "Task 1",
+                                                       "description": "Description of Task 1",
+                                                       "dueDate": 1764547200000,
+                                                       "status": "TODO"
+                                                  },
+                                                  {
+                                                       "id": 2,
+                                                       "title": "Task 2",
+                                                       "description": null,
+                                                       "dueDate": 1767225600000,
+                                                       "status": "PROGRESS"
+                                                  }
+                                             ],
+                                             "errors": {}
+                                        }
+                                   }
+                              }
+                         },
+                         "401": {
+                              "$ref": "#/components/responses/Unauthorized"
+                         },
+                         "500": {
+                              "$ref": "#/components/responses/InternalServerError"
+                         }
+                    }
+               }
+          },
+          "/tasks/filter": {
+               "get": {
+                    "tags": [
+                         "Task Management"
+                    ],
+                    "operationId": "filterTasks",
+                    "summary": "Get tasks by status",
+                    "description": "An empty list is returned when no task has the status.",
+                    "parameters": [
+                         {
+                              "name": "status",
+                              "in": "query",
+                              "required": true,
+                              "description": "Case-insensitive.",
+                              "schema": {
+                                   "type": "string",
+                                   "enum": [
+                                        "TODO",
+                                        "PROGRESS",
+                                        "COMPLETED"
+                                   ]
+                              },
+                              "example": "TODO"
+                         }
+                    ],
+                    "responses": {
+                         "200": {
+                              "description": "Tasks with the given status.",
+                              "content": {
+                                   "application/json": {
+                                        "schema": {
+                                             "type": "object",
+                                             "required": [
+                                                  "success",
+                                                  "message",
+                                                  "data",
+                                                  "errors"
+                                             ],
+                                             "properties": {
+                                                  "success": {
+                                                       "type": "boolean",
+                                                       "example": true
+                                                  },
+                                                  "message": {
+                                                       "type": "string",
+                                                       "example": "Tasks retrieved successfully"
+                                                  },
+                                                  "data": {
+                                                       "type": "array",
+                                                       "items": {
+                                                            "$ref": "#/components/schemas/Task"
+                                                       }
+                                                  },
+                                                  "errors": {
+                                                       "type": "object",
+                                                       "example": {}
+                                                  }
+                                             }
+                                        },
+                                        "example": {
+                                             "success": true,
+                                             "message": "Tasks retrieved successfully",
+                                             "data": [
+                                                  {
+                                                       "id": 1,
+                                                       "title": "Task 1",
+                                                       "description": "Description of Task 1",
+                                                       "dueDate": 1764547200000,
+                                                       "status": "TODO"
+                                                  }
+                                             ],
+                                             "errors": {}
+                                        }
+                                   }
+                              }
+                         },
+                         "400": {
+                              "description": "The status is missing or unknown.",
+                              "content": {
+                                   "application/json": {
+                                        "schema": {
+                                             "$ref": "#/components/schemas/ErrorResponse"
+                                        },
+                                        "examples": {
+                                             "invalidStatus": {
+                                                  "summary": "Unknown status",
                                                   "value": {
                                                        "success": false,
                                                        "message": "Invalid status query parameter",
@@ -648,169 +329,63 @@
                                    }
                               }
                          },
-                         "500": {
-                              "description": "Internal Server Errors",
-                              "content": {
-                                   "application/json": {
-                                        "example": {
-                                             "success": false,
-                                             "message": "Server errors",
-                                             "errors": "Internal Server Errors",
-                                             "data": {}
-                                        }
-                                   }
-                              }
-                         }
-                    }                    
-               }
-          },
-
-          "/api/v1/{tasks}": {
-               "get": {
-                    "tags": ["Task Management"],
-                    "summary": "Get All Taks By DueDate",
-                    "description": "Endpoint to get all tasks sorted by dueDate.",
-                    "parameters": [
-                         {
-                              "name": "Authorization",
-                              "in": "header",
-                              "description": "JWT token for Authentication",
-                              "required": true,
-                              "schema": {
-                                   "type": "string"
-                              }
-                         },
-                         {
-                              "name": "sortBy",
-                              "in": "query",
-                              "description": "Field to sort by. Default is 'dueDate'.",
-                              "required": false,
-                              "schema": {
-                                   "type": "string",
-                                   "default": "dueDate"
-                              }
-                         },
-                         {
-                              "name": "order",
-                              "in": "query",
-                              "description": "Order of sorting: 'asc' for ascending, 'desc' for descending. Default is 'asc'.",
-                              "required": true,
-                              "schema": {
-                                   "type": "string",
-                                   "enum": ["acs", "desc"],
-                                   "default": "acs"
-                              }
-                         }
-                    ],
-                    "responses": {
-                         "200": {
-                              "description": "Successfully retrieved all tasks",
-                              "content": {
-                                   "application/json": {
-                                        "example": {
-                                             "success": true,
-                                             "message": "Tasks retrieved successfully",
-                                             "data": [
-                                                  {
-                                                       "id": 1,
-                                                       "title": "Title Task 1",
-                                                       "description": "Description of Task 1",
-                                                       "dueData": "1716647985090",
-                                                       "status": "PROGRESS"
-                                                  },
-                                                  {
-                                                       "id": 2,
-                                                       "title": "Title Task 2",
-                                                       "description": "Description of Task 2",
-                                                       "dueData": "1716647985090",
-                                                       "status": "TODO"
-                                                  },
-                                                  {
-                                                       "id": 3,
-                                                       "title": "Title Task 3",
-                                                       "description": "Description of Task 3",
-                                                       "dueData": "1716647985090",
-                                                       "status": "PROGRESS"
-                                                  }
-                                             ],
-                                             "errors": {}
-                                        }
-                                   }
-                              }
-                         },
                          "401": {
-                              "description": "Unauthorized: Missing or invalid token",
-                              "content": {
-                                   "application/json": {
-                                        "example": {
-                                             "success": false,
-                                             "message": "Access denied",
-                                             "errors": "Missing or invalid token",
-                                             "data": {}
-                                        }
-                                   }
-                              }
-                         },
-                         "404": {
-                              "description": "Bad request: Tasks not found",
-                              "content": {
-                                   "application/json": {
-                                        "example": {
-                                             "success": false,
-                                             "message": "No task found matching the criteria",
-                                             "errors": "Task not found",
-                                             "data": {}
-                                        }
-                                   }
-                              }
+                              "$ref": "#/components/responses/Unauthorized"
                          },
                          "500": {
-                              "description": "Internal Server Errors",
-                              "content": {
-                                   "application/json": {
-                                        "example": {
-                                             "success": false,
-                                             "message": "Server errors",
-                                             "errors": "Internal Server Errors",
-                                             "data": {}
-                                        }
-                                   }
-                              }
+                              "$ref": "#/components/responses/InternalServerError"
                          }
                     }
                }
           },
-
-          "/api/v1/tasks/assign": {
+          "/tasks/assign": {
                "get": {
-                    "tags": ["Task Management"],
-                    "summary": "Assign Task to User",
-                    "description": "Endpoint for assigning specific tasks to users with specific IDs.",
-                    "parameters": [
-                         {
-                              "name": "Authorization",
-                              "in": "header",
-                              "description": "JWT token for Authentication",
-                              "required": true,
-                              "schema": {
-                                   "type": "string"
-                              }
-                         }
+                    "tags": [
+                         "Task Management"
                     ],
+                    "operationId": "assignTask",
+                    "summary": "Get the most overdue task that is not completed",
+                    "description": "Picks the task with the earliest `dueDate` that is already past and whose status is not `COMPLETED`.",
                     "responses": {
                          "200": {
-                              "description": "Successfully retrieved all tasks",
+                              "description": "The most overdue task.",
                               "content": {
                                    "application/json": {
+                                        "schema": {
+                                             "type": "object",
+                                             "required": [
+                                                  "success",
+                                                  "message",
+                                                  "data",
+                                                  "errors"
+                                             ],
+                                             "properties": {
+                                                  "success": {
+                                                       "type": "boolean",
+                                                       "example": true
+                                                  },
+                                                  "message": {
+                                                       "type": "string",
+                                                       "example": "Task retrieved successfully"
+                                                  },
+                                                  "data": {
+                                                       "$ref": "#/components/schemas/Task"
+                                                  },
+                                                  "errors": {
+                                                       "type": "object",
+                                                       "example": {}
+                                                  }
+                                             }
+                                        },
                                         "example": {
                                              "success": true,
-                                             "message": "Tasks retrieved successfully",
+                                             "message": "Task retrieved successfully",
                                              "data": {
-                                                       "id": 1,
-                                                       "title": "Title Task 1",
-                                                       "description": "Description of Task 1",
-                                                       "dueData": "1716647985090",
-                                                       "status": "PROGRESS"
+                                                  "id": 1,
+                                                  "title": "Task 1",
+                                                  "description": "Description of Task 1",
+                                                  "dueDate": 1704067200000,
+                                                  "status": "TODO"
                                              },
                                              "errors": {}
                                         }
@@ -818,25 +393,18 @@
                               }
                          },
                          "401": {
-                              "description": "Unauthorized: Missing or invalid token",
-                              "content": {
-                                   "application/json": {
-                                        "example": {
-                                             "success": false,
-                                             "message": "Access denied",
-                                             "errors": "Missing or invalid token",
-                                             "data": {}
-                                        }
-                                   }
-                              }
+                              "$ref": "#/components/responses/Unauthorized"
                          },
-                         "400": {
-                              "description": "Bad request: Task not found",
+                         "404": {
+                              "description": "No overdue task that is not completed.",
                               "content": {
                                    "application/json": {
+                                        "schema": {
+                                             "$ref": "#/components/schemas/ErrorResponse"
+                                        },
                                         "examples": {
-                                             "invalidStatusQueryParameter": {
-                                                  "summary": "Invalid status query parameter",
+                                             "noAssignableTask": {
+                                                  "summary": "Nothing is overdue",
                                                   "value": {
                                                        "success": false,
                                                        "message": "No task found matching the criteria",
@@ -849,13 +417,548 @@
                               }
                          },
                          "500": {
-                              "description": "Internal Server Errors",
+                              "$ref": "#/components/responses/InternalServerError"
+                         }
+                    }
+               }
+          },
+          "/tasks/{taskId}": {
+               "parameters": [
+                    {
+                         "$ref": "#/components/parameters/TaskId"
+                    }
+               ],
+               "get": {
+                    "tags": [
+                         "Task Management"
+                    ],
+                    "operationId": "getTaskById",
+                    "summary": "Get a task by id",
+                    "responses": {
+                         "200": {
+                              "description": "The task.",
                               "content": {
                                    "application/json": {
+                                        "schema": {
+                                             "type": "object",
+                                             "required": [
+                                                  "success",
+                                                  "message",
+                                                  "data",
+                                                  "errors"
+                                             ],
+                                             "properties": {
+                                                  "success": {
+                                                       "type": "boolean",
+                                                       "example": true
+                                                  },
+                                                  "message": {
+                                                       "type": "string",
+                                                       "example": "Task retrieved successfully"
+                                                  },
+                                                  "data": {
+                                                       "$ref": "#/components/schemas/Task"
+                                                  },
+                                                  "errors": {
+                                                       "type": "object",
+                                                       "example": {}
+                                                  }
+                                             }
+                                        },
                                         "example": {
+                                             "success": true,
+                                             "message": "Task retrieved successfully",
+                                             "data": {
+                                                  "id": 1,
+                                                  "title": "Task 1",
+                                                  "description": "Description of Task 1",
+                                                  "dueDate": 1767225600000,
+                                                  "status": "PROGRESS"
+                                             },
+                                             "errors": {}
+                                        }
+                                   }
+                              }
+                         },
+                         "401": {
+                              "$ref": "#/components/responses/Unauthorized"
+                         },
+                         "404": {
+                              "$ref": "#/components/responses/TaskNotFound"
+                         },
+                         "500": {
+                              "$ref": "#/components/responses/InternalServerError"
+                         }
+                    }
+               },
+               "put": {
+                    "tags": [
+                         "Task Management"
+                    ],
+                    "operationId": "updateTask",
+                    "summary": "Update a task",
+                    "requestBody": {
+                         "required": true,
+                         "content": {
+                              "application/json": {
+                                   "schema": {
+                                        "$ref": "#/components/schemas/TaskUpdateRequest"
+                                   },
+                                   "example": {
+                                        "title": "Updated Task 1",
+                                        "dueDate": 1767225600000,
+                                        "status": "COMPLETED"
+                                   }
+                              }
+                         }
+                    },
+                    "responses": {
+                         "200": {
+                              "description": "Task updated.",
+                              "content": {
+                                   "application/json": {
+                                        "schema": {
+                                             "type": "object",
+                                             "required": [
+                                                  "success",
+                                                  "message",
+                                                  "data",
+                                                  "errors"
+                                             ],
+                                             "properties": {
+                                                  "success": {
+                                                       "type": "boolean",
+                                                       "example": true
+                                                  },
+                                                  "message": {
+                                                       "type": "string",
+                                                       "example": "Task updated successfully"
+                                                  },
+                                                  "data": {
+                                                       "$ref": "#/components/schemas/Task"
+                                                  },
+                                                  "errors": {
+                                                       "type": "object",
+                                                       "example": {}
+                                                  }
+                                             }
+                                        },
+                                        "example": {
+                                             "success": true,
+                                             "message": "Task updated successfully",
+                                             "data": {
+                                                  "id": 1,
+                                                  "title": "Updated Task 1",
+                                                  "description": "Description of Task 1",
+                                                  "dueDate": 1767225600000,
+                                                  "status": "COMPLETED"
+                                             },
+                                             "errors": {}
+                                        }
+                                   }
+                              }
+                         },
+                         "400": {
+                              "description": "Validation failed or invalid JSON.",
+                              "content": {
+                                   "application/json": {
+                                        "schema": {
+                                             "$ref": "#/components/schemas/ErrorResponse"
+                                        },
+                                        "examples": {
+                                             "validationFailed": {
+                                                  "summary": "Request body or query failed validation",
+                                                  "value": {
+                                                       "success": false,
+                                                       "message": "Validation failed. Please check your input.",
+                                                       "errors": [
+                                                            {
+                                                                 "path": "title",
+                                                                 "message": "String must contain at least 1 character(s)"
+                                                            },
+                                                            {
+                                                                 "path": "status",
+                                                                 "message": "Invalid enum value. Expected 'TODO' | 'PROGRESS' | 'COMPLETED', received 'DONE'"
+                                                            }
+                                                       ],
+                                                       "data": {}
+                                                  }
+                                             },
+                                             "invalidJson": {
+                                                  "summary": "Request body is not valid JSON",
+                                                  "value": {
+                                                       "success": false,
+                                                       "message": "Invalid JSON body",
+                                                       "errors": "Unexpected end of JSON input",
+                                                       "data": {}
+                                                  }
+                                             }
+                                        }
+                                   }
+                              }
+                         },
+                         "401": {
+                              "$ref": "#/components/responses/Unauthorized"
+                         },
+                         "404": {
+                              "description": "No task with this id belongs to the current user.",
+                              "content": {
+                                   "application/json": {
+                                        "schema": {
+                                             "$ref": "#/components/schemas/ErrorResponse"
+                                        },
+                                        "examples": {
+                                             "taskNotFound": {
+                                                  "summary": "Task does not exist or belongs to another user",
+                                                  "value": {
+                                                       "success": false,
+                                                       "message": "Rejected to update a task",
+                                                       "errors": "Task not found",
+                                                       "data": {}
+                                                  }
+                                             }
+                                        }
+                                   }
+                              }
+                         },
+                         "500": {
+                              "$ref": "#/components/responses/InternalServerError"
+                         }
+                    }
+               },
+               "delete": {
+                    "tags": [
+                         "Task Management"
+                    ],
+                    "operationId": "deleteTask",
+                    "summary": "Delete a task",
+                    "responses": {
+                         "200": {
+                              "description": "Task deleted.",
+                              "content": {
+                                   "application/json": {
+                                        "schema": {
+                                             "type": "object",
+                                             "required": [
+                                                  "success",
+                                                  "message",
+                                                  "data",
+                                                  "errors"
+                                             ],
+                                             "properties": {
+                                                  "success": {
+                                                       "type": "boolean",
+                                                       "example": true
+                                                  },
+                                                  "message": {
+                                                       "type": "string",
+                                                       "example": "Deleted task successfully"
+                                                  },
+                                                  "data": {
+                                                       "type": "string",
+                                                       "example": "OK"
+                                                  },
+                                                  "errors": {
+                                                       "type": "object",
+                                                       "example": {}
+                                                  }
+                                             }
+                                        },
+                                        "example": {
+                                             "success": true,
+                                             "message": "Deleted task successfully",
+                                             "data": "OK",
+                                             "errors": {}
+                                        }
+                                   }
+                              }
+                         },
+                         "401": {
+                              "$ref": "#/components/responses/Unauthorized"
+                         },
+                         "404": {
+                              "description": "No task with this id belongs to the current user.",
+                              "content": {
+                                   "application/json": {
+                                        "schema": {
+                                             "$ref": "#/components/schemas/ErrorResponse"
+                                        },
+                                        "examples": {
+                                             "taskNotFound": {
+                                                  "summary": "Task does not exist or belongs to another user",
+                                                  "value": {
+                                                       "success": false,
+                                                       "message": "Rejected to delete a task",
+                                                       "errors": "Task not found",
+                                                       "data": {}
+                                                  }
+                                             }
+                                        }
+                                   }
+                              }
+                         },
+                         "500": {
+                              "$ref": "#/components/responses/InternalServerError"
+                         }
+                    }
+               }
+          }
+     },
+     "components": {
+          "securitySchemes": {
+               "cookieAuth": {
+                    "type": "apiKey",
+                    "in": "cookie",
+                    "name": "login",
+                    "description": "JWT set as an httpOnly cookie by `POST /users/login`."
+               }
+          },
+          "schemas": {
+               "ValidationIssue": {
+                    "type": "object",
+                    "required": [
+                         "path",
+                         "message"
+                    ],
+                    "properties": {
+                         "path": {
+                              "type": "string",
+                              "example": "email"
+                         },
+                         "message": {
+                              "type": "string",
+                              "example": "Invalid email"
+                         }
+                    }
+               },
+               "ErrorResponse": {
+                    "type": "object",
+                    "required": [
+                         "success",
+                         "message",
+                         "errors",
+                         "data"
+                    ],
+                    "properties": {
+                         "success": {
+                              "type": "boolean",
+                              "example": false
+                         },
+                         "message": {
+                              "type": "string"
+                         },
+                         "errors": {
+                              "description": "A short reason, or the list of fields that failed validation.",
+                              "oneOf": [
+                                   {
+                                        "type": "string"
+                                   },
+                                   {
+                                        "type": "array",
+                                        "items": {
+                                             "$ref": "#/components/schemas/ValidationIssue"
+                                        }
+                                   }
+                              ]
+                         },
+                         "data": {
+                              "type": "object",
+                              "example": {}
+                         }
+                    }
+               },
+               "Task": {
+                    "type": "object",
+                    "required": [
+                         "id",
+                         "title",
+                         "description",
+                         "dueDate",
+                         "status"
+                    ],
+                    "properties": {
+                         "id": {
+                              "type": "integer",
+                              "example": 1
+                         },
+                         "title": {
+                              "type": "string",
+                              "example": "Task 1"
+                         },
+                         "description": {
+                              "type": "string",
+                              "nullable": true,
+                              "example": "Description of Task 1"
+                         },
+                         "dueDate": {
+                              "type": "integer",
+                              "format": "int64",
+                              "description": "Epoch milliseconds.",
+                              "example": 1767225600000
+                         },
+                         "status": {
+                              "type": "string",
+                              "enum": [
+                                   "TODO",
+                                   "PROGRESS",
+                                   "COMPLETED"
+                              ]
+                         }
+                    }
+               },
+               "TaskCreateRequest": {
+                    "type": "object",
+                    "required": [
+                         "title",
+                         "dueDate",
+                         "status"
+                    ],
+                    "properties": {
+                         "title": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 255
+                         },
+                         "description": {
+                              "type": "string",
+                              "maxLength": 1000
+                         },
+                         "dueDate": {
+                              "description": "Epoch milliseconds (number or numeric string) or an ISO 8601 date-time.",
+                              "oneOf": [
+                                   {
+                                        "type": "integer",
+                                        "format": "int64",
+                                        "minimum": 0,
+                                        "example": 1767225600000
+                                   },
+                                   {
+                                        "type": "string",
+                                        "pattern": "^\\d+$",
+                                        "example": "1767225600000"
+                                   },
+                                   {
+                                        "type": "string",
+                                        "format": "date-time",
+                                        "example": "2026-01-01T00:00:00.000Z"
+                                   }
+                              ]
+                         },
+                         "status": {
+                              "type": "string",
+                              "enum": [
+                                   "TODO",
+                                   "PROGRESS",
+                                   "COMPLETED"
+                              ]
+                         }
+                    }
+               },
+               "TaskUpdateRequest": {
+                    "type": "object",
+                    "description": "Only the given fields are updated, but `dueDate` is always required.",
+                    "required": [
+                         "dueDate"
+                    ],
+                    "properties": {
+                         "title": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 255
+                         },
+                         "description": {
+                              "type": "string",
+                              "maxLength": 1000
+                         },
+                         "dueDate": {
+                              "description": "Epoch milliseconds (number or numeric string) or an ISO 8601 date-time.",
+                              "oneOf": [
+                                   {
+                                        "type": "integer",
+                                        "format": "int64",
+                                        "minimum": 0,
+                                        "example": 1767225600000
+                                   },
+                                   {
+                                        "type": "string",
+                                        "pattern": "^\\d+$",
+                                        "example": "1767225600000"
+                                   },
+                                   {
+                                        "type": "string",
+                                        "format": "date-time",
+                                        "example": "2026-01-01T00:00:00.000Z"
+                                   }
+                              ]
+                         },
+                         "status": {
+                              "type": "string",
+                              "enum": [
+                                   "TODO",
+                                   "PROGRESS",
+                                   "COMPLETED"
+                              ]
+                         }
+                    }
+               }
+          },
+          "responses": {
+               "Unauthorized": {
+                    "description": "The `login` cookie is missing, invalid, or expired.",
+                    "content": {
+                         "application/json": {
+                              "schema": {
+                                   "$ref": "#/components/schemas/ErrorResponse"
+                              },
+                              "examples": {
+                                   "invalidToken": {
+                                        "summary": "Missing or invalid token",
+                                        "value": {
+                                             "success": false,
+                                             "message": "Access denied",
+                                             "errors": "Missing or invalid token",
+                                             "data": {}
+                                        }
+                                   }
+                              }
+                         }
+                    }
+               },
+               "InternalServerError": {
+                    "description": "Unexpected server error.",
+                    "content": {
+                         "application/json": {
+                              "schema": {
+                                   "$ref": "#/components/schemas/ErrorResponse"
+                              },
+                              "examples": {
+                                   "serverError": {
+                                        "summary": "Unexpected server error",
+                                        "value": {
                                              "success": false,
                                              "message": "Server errors",
-                                             "errors": "Internal Server Errors",
+                                             "errors": "Server internal errors",
+                                             "data": {}
+                                        }
+                                   }
+                              }
+                         }
+                    }
+               },
+               "TaskNotFound": {
+                    "description": "No task with this id belongs to the current user.",
+                    "content": {
+                         "application/json": {
+                              "schema": {
+                                   "$ref": "#/components/schemas/ErrorResponse"
+                              },
+                              "examples": {
+                                   "taskNotFound": {
+                                        "summary": "Task does not exist or belongs to another user",
+                                        "value": {
+                                             "success": false,
+                                             "message": "No task found matching the criteria",
+                                             "errors": "Task not found",
                                              "data": {}
                                         }
                                    }
@@ -863,6 +966,19 @@
                          }
                     }
                }
+          },
+          "parameters": {
+               "TaskId": {
+                    "name": "taskId",
+                    "in": "path",
+                    "required": true,
+                    "description": "Digits only. Any other value is answered with 404 `Route not found`.",
+                    "schema": {
+                         "type": "integer",
+                         "minimum": 0
+                    },
+                    "example": 1
+               }
           }
-     } 
+     }
 }

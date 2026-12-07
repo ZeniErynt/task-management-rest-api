@@ -5,14 +5,14 @@ import { ZodType, ZodTypeDef, z } from "zod";
 export type TaskCreateRequest = {
      readonly title: string;
      readonly description?: string;
-     readonly dueDate: string;
+     readonly dueDate: Date;
      readonly status: Status;
 }
 
 export type TaskUpdateRequest = {
      readonly title?: string;
      readonly description?: string;
-     readonly dueDate: string;
+     readonly dueDate: Date;
      readonly status?: Status;
 }
 
@@ -21,7 +21,6 @@ export type TaskFilterRequest = {
 }
 
 export type TaskSortRequest = {
-     readonly sortBy: string;
      readonly order: Prisma.SortOrder;
 }
 
@@ -38,7 +37,7 @@ export function toTaskResponse(task: Task): TaskResponse {
           id: task.id,
           title: task.title,
           description: task.description,
-          dueDate: Number(task.dueDate),
+          dueDate: task.dueDate.getTime(),
           status: task.status
      };
 }
@@ -46,22 +45,28 @@ export function toTaskResponse(task: Task): TaskResponse {
 // Domain Rules
 export class TaskRules {
 
-     public static readonly create: ZodType<TaskCreateRequest> = z.object({
+     // Accepts epoch milliseconds (as a number or a numeric string) or an ISO 8601 date string
+     private static readonly dueDate = z.union([
+          z.number().int().nonnegative(),
+          z.string().regex(/^\d+$/).transform(Number),
+          z.string().datetime({ offset: true })
+     ]).transform((value): Date => new Date(value));
+
+     public static readonly create: ZodType<TaskCreateRequest, ZodTypeDef, unknown> = z.object({
           title: z.string().min(1).max(255),
           description: z.string().max(1000).optional(),
-          dueDate: z.string(),
+          dueDate: TaskRules.dueDate,
           status: z.nativeEnum(Status)
      });
 
-     public static readonly update: ZodType<TaskUpdateRequest> = z.object({
+     public static readonly update: ZodType<TaskUpdateRequest, ZodTypeDef, unknown> = z.object({
           title: z.string().min(1).max(255).optional(),
           description: z.string().max(1000).optional(),
-          dueDate: z.string(),
+          dueDate: TaskRules.dueDate,
           status: z.nativeEnum(Status).optional()
      });
 
      public static readonly sort: ZodType<TaskSortRequest, ZodTypeDef, unknown> = z.object({
-          sortBy: z.string().catch("dueDate"),
           order: z.nativeEnum(Prisma.SortOrder).catch(Prisma.SortOrder.asc)
      });
 

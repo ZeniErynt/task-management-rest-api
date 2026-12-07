@@ -77,3 +77,81 @@ npx prisma generate
 npm run build
 npm run start
 ```
+
+## How to Test
+
+Unit tests replace the database with fakes, so they need no MySQL. Integration tests call the real API through a real MySQL database, and they create and delete test users (`example`, `newusername`) and tasks (`Task 1`), so always point them to a separate test database.
+
+### Unit Tests
+
+```bash
+# Requires Node.js 26. No database or .env needed.
+
+# Install the dependencies and generate the Prisma client
+npm install
+npx prisma generate
+
+# Run the unit tests
+npm run test:unit
+```
+
+### Integration Tests With Docker
+
+```bash
+# Requires Node.js 26 and Docker with Docker Compose v2. MySQL runs in Docker, the tests run on your machine.
+
+# Install the dependencies and generate the Prisma client
+npm install
+npx prisma generate
+
+# Create the environment file, the tests read TOKEN_SECRET_KEY and EXPIRES_IN from it
+cp .env.example .env
+
+# Start only the MySQL service (published on localhost:3307)
+docker compose up -d --wait db
+
+# Create a separate test database and apply the migrations to it
+docker compose exec db mysql -uroot -proot -e "CREATE DATABASE IF NOT EXISTS task_management_test"
+DATABASE_URL="mysql://root:root@localhost:3307/task_management_test" npx prisma migrate deploy
+
+# Run the integration tests against the test database
+DATABASE_URL="mysql://root:root@localhost:3307/task_management_test" npm run test:integration
+
+# Stop MySQL when you are done
+docker compose stop db
+```
+
+### Integration Tests Without Docker
+
+```bash
+# Requires Node.js 26 and a running MySQL 8 instance.
+
+# Install the dependencies and generate the Prisma client
+npm install
+npx prisma generate
+
+# Create the environment file, the tests read TOKEN_SECRET_KEY and EXPIRES_IN from it
+cp .env.example .env
+
+# Create a separate test database
+mysql -u <user> -p -e "CREATE DATABASE IF NOT EXISTS task_management_test"
+
+# Apply the migrations to the test database
+DATABASE_URL="mysql://<user>:<password>@localhost:3306/task_management_test" npx prisma migrate deploy
+
+# Run the integration tests against the test database
+DATABASE_URL="mysql://<user>:<password>@localhost:3306/task_management_test" npm run test:integration
+```
+
+### All Tests With Coverage
+
+```bash
+# Set up the test database first, with or without Docker as shown above.
+
+# Run the unit and integration tests together and print the coverage report
+# The run fails if coverage drops below 100%, the HTML report is written to coverage/lcov-report/index.html
+DATABASE_URL="mysql://root:root@localhost:3307/task_management_test" npm run test:coverage
+
+# Or run both suites without coverage
+DATABASE_URL="mysql://root:root@localhost:3307/task_management_test" npm test
+```

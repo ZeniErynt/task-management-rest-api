@@ -24,10 +24,6 @@ export class TaskService {
      public async getAllTasks(userId: number): Promise<TaskResponse[]> {
           const tasks: Task[] = await this.taskRepository.findAllByOwner(userId);
 
-          if (tasks.length < 1) {
-               throw new TaskNotFoundError("No task found matching the criteria", "Task not found");
-          }
-
           return tasks.map(toTaskResponse);
      }
 
@@ -75,19 +71,11 @@ export class TaskService {
 
           const tasks: Task[] = await this.taskRepository.findAllByOwnerAndStatus(userId, status);
 
-          if (tasks.length < 1) {
-               throw new TaskNotFoundError("No task found matching the criteria", "Tasks not found");
-          }
-
           return tasks.map(toTaskResponse);
      }
 
      public async sortTasks(userId: number, req: TaskSortRequest): Promise<TaskResponse[]> {
-          const tasks: Task[] = await this.taskRepository.findOverdueByOwner(userId, req.order);
-
-          if (tasks.length < 1) {
-               throw new TaskNotFoundError("No task found matching the criteria", "Tasks not found");
-          }
+          const tasks: Task[] = await this.taskRepository.findAllByOwnerSortedByDueDate(userId, req.order);
 
           return tasks.map(toTaskResponse);
      }

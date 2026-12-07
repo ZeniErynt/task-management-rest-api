@@ -5,12 +5,12 @@ import {
      ErrUserIncorrectPassword,
      ErrUserNotFound
 } from "../model/user";
-import { ErrTask, TaskInvalidStatusError, TaskNotFoundError } from "../model/task";
+import { ErrTask, TaskNotFoundError } from "../model/task";
 import { json } from "../controller/response";
 
 // Maps each domain error to its HTTP status, so services stay unaware of HTTP
 function statusOf(err: ErrUser | ErrTask): number {
-     if (err instanceof ErrUserNotFound || err instanceof TaskNotFoundError || err instanceof TaskInvalidStatusError) {
+     if (err instanceof ErrUserNotFound || err instanceof TaskNotFoundError) {
           return 404;
      }
 
@@ -18,7 +18,7 @@ function statusOf(err: ErrUser | ErrTask): number {
           return 401;
      }
 
-     // ErrUserAlreadyExists, ErrUserInvalidCredentials
+     // ErrUserAlreadyExists, ErrUserInvalidCredentials, TaskInvalidStatusError
      return 400;
 }
 
@@ -28,7 +28,13 @@ export function errorMiddleware(err: Error, req: Request, res: Response, next: N
                { path: issue.path.join("."), message: issue.message }
           ));
 
-          json(res, 403, "Validation failed. Please check your input.", {}, handleIssueZod);
+          json(res, 400, "Validation failed. Please check your input.", {}, handleIssueZod);
+          return;
+     }
+
+     // Malformed JSON body, thrown by express.json()
+     if (err instanceof SyntaxError && "body" in err) {
+          json(res, 400, "Invalid JSON body", {}, err.message);
           return;
      }
 
@@ -37,5 +43,5 @@ export function errorMiddleware(err: Error, req: Request, res: Response, next: N
           return;
      }
      
-     json(res, 500, "Server erorrs", {}, "Server internal errors");
+     json(res, 500, "Server errors", {}, "Server internal errors");
 }

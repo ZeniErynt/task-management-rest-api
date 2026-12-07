@@ -16,7 +16,7 @@ datasource db {
 model User {
   id          Int       @id @default(autoincrement())
   username    String    @db.VarChar(255) @unique
-  email       String    @db.VarChar(255)
+  email       String    @db.VarChar(255) @unique
   password    String    @db.VarChar(255)
 
   tasks       Task[]
@@ -34,7 +34,7 @@ model Task {
   id          Int       @id @default(autoincrement())
   title       String    @db.VarChar(255)
   description String?   @db.Text
-  dueDate     String    @db.VarChar(30)
+  dueDate     DateTime
   status      Status    @default(PROGRESS)
 
   user_id     Int

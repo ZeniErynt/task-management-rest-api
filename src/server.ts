@@ -1,4 +1,4 @@
-import express, { Application, Router } from 'express';
+import express, { Application, Request, Response, Router } from 'express';
 import dotenv from 'dotenv';
 import cookieParser from 'cookie-parser';
 import { PrismaClient } from '@prisma/client';
@@ -10,6 +10,7 @@ import { UserController } from './controller/user-controller';
 import { TaskController } from './controller/task-controller';
 import { authMiddleware } from './middleware/auth-middleware';
 import { errorMiddleware } from './middleware/error-middleware';
+import { json } from './controller/response';
 
 dotenv.config();
 
@@ -22,7 +23,7 @@ app.use(express.json());
 app.use(cookieParser());
 
 const userRepository: UserRepository = new UserRepository(prismaClient);
-const userService   : UserService = new UserService(userRepository);
+const userService: UserService = new UserService(userRepository);
 const userController: UserController = new UserController(userService);
 
 const userRouter: Router = Router();
@@ -34,7 +35,7 @@ userRouter.put("/me", authMiddleware, userController.updateProfile.bind(userCont
 userRouter.put("/change-password", authMiddleware, userController.changePassword.bind(userController));
 
 const taskRepository: TaskRepository = new TaskRepository(prismaClient);
-const taskService   : TaskService = new TaskService(taskRepository);
+const taskService: TaskService = new TaskService(taskRepository);
 const taskController: TaskController = new TaskController(taskService);
 
 const taskRouter: Router = Router();
@@ -48,9 +49,15 @@ taskRouter.get("/:taskId(\\d+)", taskController.getTaskById.bind(taskController)
 taskRouter.put("/:taskId(\\d+)", taskController.updateTask.bind(taskController));
 taskRouter.delete("/:taskId(\\d+)", taskController.deleteTask.bind(taskController));
 
+// Any route not matched above
+app.use((req: Request, res: Response): void => {
+     json(res, 404, "Route not found", {}, `Cannot ${req.method} ${req.path}`);
+});
+
 app.use(errorMiddleware);
 
 // Only listen when run directly (node dist/server.js), not when imported by tests
+/* istanbul ignore next */
 if (require.main === module) {
      app.listen(3000, (): void => {
           console.info("Server running on port 3000");

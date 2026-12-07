@@ -2,6 +2,7 @@ import { app } from '../../src/server';
 import supertest, { Response } from "supertest";
 import { TestUtil } from "./test-util";
 import { Task, User } from '@prisma/client';
+import { TaskResponse } from '../../src/model/task';
 
 describe("Test create Task operation -> Post /api/v1/tasks", (): void => {
 
@@ -83,7 +84,7 @@ describe("Test create Task operation -> Post /api/v1/tasks", (): void => {
 
           console.info(create.body);
 
-          expect(create.statusCode).toBe(403);
+          expect(create.statusCode).toBe(400);
           expect(create.body.success).toBeFalsy();
           expect(create.body.message).toBeDefined();
           expect(create.body.errors).toBeDefined();
@@ -174,7 +175,7 @@ describe("Test get all tasks operation -> GET /api/v1/users/:userId(\\d+)/tasks"
           expect(get.body.errors.error).toBeUndefined();
      });
 
-     it("should reject if user id is not have tasks, get all operation", async (): Promise<void> => {
+     it("should return an empty list if the user has no tasks, get all operation", async (): Promise<void> => {
           await TestUtil.deleteTestTask();
 
           const login: Response = await supertest(app)
@@ -199,11 +200,9 @@ describe("Test get all tasks operation -> GET /api/v1/users/:userId(\\d+)/tasks"
 
           console.info(get.body);
 
-          expect(get.statusCode).toBe(404);
-          expect(get.body.success).toBeFalsy();
-          expect(get.body.message).toBeDefined();
-          expect(get.body.errors).toBeDefined();
-          expect(get.body.data.data).toBeUndefined();
+          expect(get.statusCode).toBe(200);
+          expect(get.body.success).toBeTruthy();
+          expect(get.body.data).toEqual([]);
      });
 
      it("should reject if token is invalid, get all task operation", async (): Promise<void> => {
@@ -481,7 +480,7 @@ describe("Test update task operation -> PUT /api/v1/tasks/:taskId(\\d+)", (): vo
 
                console.info(update.body);
 
-               expect(update.statusCode).toBe(403);
+               expect(update.statusCode).toBe(400);
                expect(update.body.success).toBeFalsy();
                expect(update.body.message).toBeDefined();
                expect(update.body.errors).toBeDefined();
@@ -779,7 +778,7 @@ describe("Test filter Task operation, GET -> /api/v1/task/filter", (): void => {
 
           console.info(filter.body);
 
-          expect(filter.statusCode).toBe(404);
+          expect(filter.statusCode).toBe(400);
           expect(filter.body.success).toBeFalsy();
           expect(filter.body.message).toBeDefined();
           expect(filter.body.errors).toBeDefined();
@@ -1035,6 +1034,76 @@ describe("Test assign task operation -> Get /api/v1/tasks/:taskId(\\d+)", (): vo
           expect(assignTask.body.message).toBeDefined();
           expect(assignTask.body.errors).toBeDefined();
           expect(assignTask.body.data.data).toBeUndefined();
+     });
+
+});
+
+describe("Test due date rules -> sort and assign", (): void => {
+
+     const HOUR: number = 60 * 60 * 1000;
+     let token: string;
+
+     beforeEach(async (): Promise<void> => {
+          await TestUtil.createTestUser();
+          const user: User | null = await TestUtil.getUserTest();
+
+          await TestUtil.createTestTasks(user!.id, "TODO", new Date(Date.now() + HOUR));
+          await TestUtil.createTestTasks(user!.id, "PROGRESS", new Date(Date.now() - 2 * HOUR));
+          await TestUtil.createTestTasks(user!.id, "TODO", new Date(Date.now() - 3 * HOUR));
+          await TestUtil.createTestTasks(user!.id, "COMPLETED", new Date(Date.now() - 4 * HOUR));
+
+          const login: Response = await supertest(app)
+               .post("/api/v1/users/login")
+               .send({ email: "example@example.com", password: "Password123" });
+          token = login.headers["set-cookie"][0];
+     });
+
+     afterEach(async (): Promise<void> => {
+          await TestUtil.deleteTestTask();
+          await TestUtil.deleteTestUser();
+     });
+
+     it("should sort every task by due date, including future ones", async (): Promise<void> => {
+          const asc: Response = await supertest(app).get("/api/v1/tasks").query({ order: "asc" }).set("Cookie", token);
+          const desc: Response = await supertest(app).get("/api/v1/tasks").query({ order: "desc" }).set("Cookie", token);
+
+          const ascDueDates: number[] = asc.body.data.map((task: TaskResponse) => task.dueDate);
+          const descDueDates: number[] = desc.body.data.map((task: TaskResponse) => task.dueDate);
+
+          expect(asc.statusCode).toBe(200);
+          expect(ascDueDates).toHaveLength(4);
+          expect(ascDueDates).toEqual([...ascDueDates].sort((a, b) => a - b));
+          expect(descDueDates).toEqual([...ascDueDates].reverse());
+     });
+
+     it("should assign the most overdue task that is not completed", async (): Promise<void> => {
+          const assign: Response = await supertest(app).get("/api/v1/tasks/assign").set("Cookie", token);
+
+          expect(assign.statusCode).toBe(200);
+          expect(assign.body.data.status).toBe("TODO");
+          expect(assign.body.data.dueDate).toBeLessThan(Date.now() - 2 * HOUR);
+     });
+
+     it("should not assign a task that is not due yet", async (): Promise<void> => {
+          await TestUtil.deleteTestTask();
+          const user: User | null = await TestUtil.getUserTest();
+          await TestUtil.createTestTasks(user!.id, "TODO", new Date(Date.now() + HOUR));
+
+          const assign: Response = await supertest(app).get("/api/v1/tasks/assign").set("Cookie", token);
+
+          expect(assign.statusCode).toBe(404);
+     });
+
+     it("should accept dueDate as an ISO date and return it as epoch milliseconds", async (): Promise<void> => {
+          const dueDate: Date = new Date("2030-01-01T00:00:00.000Z");
+
+          const create: Response = await supertest(app)
+               .post("/api/v1/tasks")
+               .set("Cookie", token)
+               .send({ title: "Task 1", dueDate: dueDate.toISOString(), status: "TODO" });
+
+          expect(create.statusCode).toBe(200);
+          expect(create.body.data.dueDate).toBe(dueDate.getTime());
      });
 
 });

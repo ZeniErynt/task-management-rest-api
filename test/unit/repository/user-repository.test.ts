@@ -11,16 +11,26 @@ describe("UserRepository", (): void => {
           userRepository = new UserRepository({ user: prismaUser } as unknown as PrismaClient);
      });
 
-     it("should count users by username", async (): Promise<void> => {
-          await userRepository.countByUsername("example");
+     it("should count users by username or email", async (): Promise<void> => {
+          await userRepository.countByUsernameOrEmail("example", "example@example.com");
 
-          expect(prismaUser.count).toHaveBeenCalledWith({ where: { username: "example" } });
+          expect(prismaUser.count).toHaveBeenCalledWith({
+               where: { OR: [{ username: "example" }, { email: "example@example.com" }], NOT: undefined }
+          });
+     });
+
+     it("should only check the given fields and exclude the given user", async (): Promise<void> => {
+          await userRepository.countByUsernameOrEmail(undefined, "example@example.com", 1);
+
+          expect(prismaUser.count).toHaveBeenCalledWith({
+               where: { OR: [{ email: "example@example.com" }], NOT: { id: 1 } }
+          });
      });
 
      it("should find a user by email", async (): Promise<void> => {
           await userRepository.findByEmail("example@example.com");
 
-          expect(prismaUser.findFirst).toHaveBeenCalledWith({ where: { email: "example@example.com" } });
+          expect(prismaUser.findUnique).toHaveBeenCalledWith({ where: { email: "example@example.com" } });
      });
 
      it("should find a user by id", async (): Promise<void> => {

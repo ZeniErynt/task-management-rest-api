@@ -38,7 +38,7 @@ describe("Test registration operations -> POST /api/v1/users/register", (): void
 
           console.info(register.body);
 
-          expect(register.statusCode).toBe(403);
+          expect(register.statusCode).toBe(400);
           expect(register.body.success).toBeFalsy();
           expect(register.body.message).toBeDefined();
           expect(register.body.errors).toBeDefined();
@@ -123,7 +123,7 @@ describe("Test login operations -> POST /api/v1/users/login", () => {
 
           console.info(login.body);
 
-          expect(login.statusCode).toBe(403);
+          expect(login.statusCode).toBe(400);
           expect(login.body.success).toBeFalsy();
           expect(login.body.message).toBeDefined();
           expect(login.body.errors).toBeDefined();
@@ -293,7 +293,7 @@ describe("Test update operastions -> PUT /api/v1/users/me", (): void => {
 
           console.info(update.body);
 
-          expect(update.statusCode).toBe(403);
+          expect(update.statusCode).toBe(400);
           expect(update.body.success).toBeFalsy();
           expect(update.body.message).toBeDefined();
           expect(update.body.errors).toBeDefined();
@@ -442,7 +442,7 @@ describe("Test change password operation -> PUT /api/v1/users/change-password", 
 
           console.info(changePassword.body);
 
-          expect(changePassword.statusCode).toBe(403);
+          expect(changePassword.statusCode).toBe(400);
           expect(changePassword.body.success).toBeFalsy();
           expect(changePassword.body.message).toBeDefined();
           expect(changePassword.body.errors).toBeDefined();
@@ -481,6 +481,81 @@ describe("Test change password operation -> PUT /api/v1/users/change-password", 
           expect(changePassword.body.message).toBeDefined();
           expect(changePassword.body.errors).toBeDefined();
           expect(changePassword.body.data.data).toBeUndefined();
+     });
+
+});
+
+describe("Test unique email", (): void => {
+
+     beforeEach(async (): Promise<void> => {
+          await TestUtil.createTestUser();
+     });
+
+     afterEach(async (): Promise<void> => {
+          await TestUtil.deleteTestUser();
+     });
+
+     it("should reject registering with an email that is already used", async (): Promise<void> => {
+          const register: Response = await supertest(app)
+               .post("/api/v1/users/register")
+               .send({ username: "newusername", email: "example@example.com", password: "Password123" });
+
+          expect(register.statusCode).toBe(400);
+          expect(register.body.errors).toBe("Username or email already exists");
+     });
+
+     it("should reject updating the email to one used by another user", async (): Promise<void> => {
+          await supertest(app)
+               .post("/api/v1/users/register")
+               .send({ username: "newusername", email: "new@example.com", password: "Password123" });
+
+          const login: Response = await supertest(app)
+               .post("/api/v1/users/login")
+               .send({ email: "new@example.com", password: "Password123" });
+
+          const update: Response = await supertest(app)
+               .put("/api/v1/users/me")
+               .set("Cookie", login.headers["set-cookie"][0])
+               .send({ email: "example@example.com" });
+
+          expect(update.statusCode).toBe(400);
+          expect(update.body.errors).toBe("Username or email already exists");
+     });
+
+     it("should allow keeping the same email when updating the profile", async (): Promise<void> => {
+          const login: Response = await supertest(app)
+               .post("/api/v1/users/login")
+               .send({ email: "example@example.com", password: "Password123" });
+
+          const update: Response = await supertest(app)
+               .put("/api/v1/users/me")
+               .set("Cookie", login.headers["set-cookie"][0])
+               .send({ email: "example@example.com" });
+
+          expect(update.statusCode).toBe(200);
+     });
+
+});
+
+describe("Test request errors", (): void => {
+
+     it("should respond 400 JSON for a malformed JSON body", async (): Promise<void> => {
+          const register: Response = await supertest(app)
+               .post("/api/v1/users/register")
+               .set("Content-Type", "application/json")
+               .send('{"username": "example",');
+
+          expect(register.statusCode).toBe(400);
+          expect(register.body.success).toBeFalsy();
+          expect(register.body.message).toBe("Invalid JSON body");
+     });
+
+     it("should respond 404 JSON for an unknown route", async (): Promise<void> => {
+          const unknown: Response = await supertest(app).get("/api/v1/unknown");
+
+          expect(unknown.statusCode).toBe(404);
+          expect(unknown.body.success).toBeFalsy();
+          expect(unknown.body.errors).toBe("Cannot GET /api/v1/unknown");
      });
 
 });

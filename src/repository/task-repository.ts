@@ -21,23 +21,18 @@ export class TaskRepository {
           return this.prismaClient.task.findMany({ where: { user_id: userId, status } });
      }
 
-     public findOverdueByOwner(userId: number, order: Prisma.SortOrder): Promise<Task[]> {
+     public findAllByOwnerSortedByDueDate(userId: number, order: Prisma.SortOrder): Promise<Task[]> {
           return this.prismaClient.task.findMany({
-               where: { user_id: userId, dueDate: { lte: String(Date.now()) } },
+               where: { user_id: userId },
                orderBy: { dueDate: order }
           });
      }
 
+     // The most overdue task that is not completed yet
      public findAssignableByOwner(userId: number): Promise<Task | null> {
           return this.prismaClient.task.findFirst({
-               where: {
-                    user_id: userId,
-                    dueDate: { lte: String(Date.now()) },
-                    OR: [
-                         { description: { startsWith: " " } },
-                         { status: { not: "COMPLETED" } }
-                    ]
-               }
+               where: { user_id: userId, dueDate: { lt: new Date() }, status: { not: Status.COMPLETED } },
+               orderBy: { dueDate: Prisma.SortOrder.asc }
           });
      }
 

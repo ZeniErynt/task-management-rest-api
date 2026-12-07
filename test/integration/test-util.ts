@@ -25,12 +25,13 @@ export class TestUtil {
           });
      }
 
-     public static async createTestTasks(userId: number, status: Status = "COMPLETED"): Promise<void> {
+     // Tasks are one minute overdue unless a dueDate is given
+     public static async createTestTasks(userId: number, status: Status = "COMPLETED", dueDate: Date = new Date(Date.now() - 60_000)): Promise<void> {
           await prismaClient.task.create({
                data: {
                     title: "Task 1",
                     description: "Description of Task 1",
-                    dueDate: String(Date.now()),
+                    dueDate: dueDate,
                     status: status,
                     user_id: userId
                }

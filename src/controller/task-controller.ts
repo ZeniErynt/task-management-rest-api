@@ -29,7 +29,7 @@ export class TaskController {
      }
 
      public async getAllTasks(req: AuthRequest, res: Response, next: NextFunction): Promise<void> {
-          if (req.query.sortBy || req.query.order) {
+          if (req.query.order) {
                return this.sortTasks(req, res, next);
           }
 

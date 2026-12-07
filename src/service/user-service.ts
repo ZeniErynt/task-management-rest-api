@@ -19,9 +19,9 @@ export class UserService {
      public constructor(private readonly userRepository: UserRepository) {}
 
      public async register(req: UserRegisterRequest): Promise<UserResponse> {
-          const existingUserCount: number = await this.userRepository.countByUsername(req.username);
+          const existingUserCount: number = await this.userRepository.countByUsernameOrEmail(req.username, req.email);
           if (existingUserCount != 0) {
-               throw new ErrUserAlreadyExists("Rejected to create a User", "User already exists");
+               throw new ErrUserAlreadyExists("Rejected to create a User", "Username or email already exists");
           }
 
           const user: User = await this.userRepository.create({
@@ -59,6 +59,11 @@ export class UserService {
           const user: User | null = await this.userRepository.findById(userId);
           if (!user) {
                throw new ErrUserNotFound("Rejected to update a user", "User not found");
+          }
+
+          const existingUserCount: number = await this.userRepository.countByUsernameOrEmail(req.username, req.email, userId);
+          if (existingUserCount != 0) {
+               throw new ErrUserAlreadyExists("Rejected to update a user", "Username or email already exists");
           }
 
           const updatedUser: User = await this.userRepository.update(userId, req);

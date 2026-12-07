@@ -2,7 +2,7 @@ import { NextFunction, Request, Response } from "express";
 import { z } from "zod";
 import { errorMiddleware } from "../../../src/middleware/error-middleware";
 import { ErrUserAlreadyExists, ErrUserIncorrectPassword, ErrUserNotFound } from "../../../src/model/user";
-import { TaskNotFoundError } from "../../../src/model/task";
+import { TaskInvalidStatusError, TaskNotFoundError } from "../../../src/model/task";
 
 function mockResponse(): Response {
      const res = { status: jest.fn(), json: jest.fn() };
@@ -15,13 +15,13 @@ describe("errorMiddleware", (): void => {
      const req = {} as Request;
      const next: NextFunction = jest.fn();
 
-     it("should respond 403 with the field issues for a ZodError", (): void => {
+     it("should respond 400 with the field issues for a ZodError", (): void => {
           const res: Response = mockResponse();
           const zodError = z.object({ title: z.string() }).safeParse({}).error!;
 
           errorMiddleware(zodError, req, res, next);
 
-          expect(res.status).toHaveBeenCalledWith(403);
+          expect(res.status).toHaveBeenCalledWith(400);
           expect(res.json).toHaveBeenCalledTimes(1);
           expect(jest.mocked(res.json).mock.calls[0][0].errors).toEqual([{ path: "title", message: "Required" }]);
      });
@@ -56,6 +56,23 @@ describe("errorMiddleware", (): void => {
           const res: Response = mockResponse();
 
           errorMiddleware(new ErrUserAlreadyExists("Rejected to create a User", "User already exists"), req, res, next);
+
+          expect(res.status).toHaveBeenCalledWith(400);
+     });
+
+     it("should respond 400 for an invalid task status", (): void => {
+          const res: Response = mockResponse();
+
+          errorMiddleware(new TaskInvalidStatusError("Invalid status query parameter", "Unknown status"), req, res, next);
+
+          expect(res.status).toHaveBeenCalledWith(400);
+     });
+
+     it("should respond 400 for a malformed JSON body", (): void => {
+          const res: Response = mockResponse();
+          const syntaxError: SyntaxError = Object.assign(new SyntaxError("Unexpected token"), { body: "{bad" });
+
+          errorMiddleware(syntaxError, req, res, next);
 
           expect(res.status).toHaveBeenCalledWith(400);
      });
