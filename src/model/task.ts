@@ -1,6 +1,5 @@
 import { Task, Status, Prisma } from "@prisma/client";
 import { ZodType, ZodTypeDef, z } from "zod";
-import { ResponseError } from "./response-error";
 
 // Domain DTO
 export type TaskCreateRequest = {
@@ -69,6 +68,14 @@ export class TaskRules {
 }
 
 // Domain Error
-export class TaskNotFoundError extends ResponseError {}
+export class ErrTask extends Error {
 
-export class TaskInvalidStatusError extends ResponseError {}
+     public constructor(public message: string, public errors: string) {
+          super(message);
+     }
+
+}
+
+export class TaskNotFoundError extends ErrTask {}
+
+export class TaskInvalidStatusError extends ErrTask {}

@@ -1,5 +1,5 @@
 # Tasks Management API
-It provides user registration and cookie-based JWT authentication, profile management, and per-user task management (CRUD, filtering by status, and sorting by due date). Every task is scoped to its owner, so users can only read or modify their own tasks. (note: dont deploy to prod real traffic)
+It provides user registration and cookie-based JWT authentication, profile management, and per-user task management (CRUD, filtering by status, and sorting by due date). Every task is scoped to its owner, so users can only read or modify their own tasks.
 
 ## Key Features
 

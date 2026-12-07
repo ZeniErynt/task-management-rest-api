@@ -1,5 +1,5 @@
 import { Status, Task, User } from '@prisma/client';
-import { prismaClient } from './../src/model/database';
+import { prismaClient } from '../../src/server';
 import bcrypt from 'bcrypt';
 
 export class TestUtil {

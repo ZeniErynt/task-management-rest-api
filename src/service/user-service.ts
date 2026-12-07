@@ -1,74 +1,85 @@
 import { User } from "@prisma/client";
-import { prismaClient } from "../model/database";
 import bcrypt from "bcrypt";
-import { 
-     UserChangePasswordRequest, 
-     UserLoginRequest, 
-     UserResponse, 
-     UserRegisterRequest, 
-     UserUpdateRequest, 
-     toUserResponse, 
-     UserAlreadyExistsError, 
-     UserInvalidCredentialsError, 
-     UserIncorrectPasswordError 
+import { UserRepository } from "../repository/user-repository";
+import {
+     UserChangePasswordRequest,
+     UserLoginRequest,
+     UserResponse,
+     UserRegisterRequest,
+     UserUpdateRequest,
+     toUserResponse,
+     ErrUserAlreadyExists,
+     ErrUserInvalidCredentials,
+     ErrUserIncorrectPassword,
+     ErrUserNotFound
 } from "../model/user";
 
 export class UserService {
 
-     public static async register(req: UserRegisterRequest): Promise<UserResponse> {
-          const existingUserCount: number = await prismaClient.user.count({
-               where: { username: req.username }
-          });
+     public constructor(private readonly userRepository: UserRepository) {}
+
+     public async register(req: UserRegisterRequest): Promise<UserResponse> {
+          const existingUserCount: number = await this.userRepository.countByUsername(req.username);
           if (existingUserCount != 0) {
-               throw new UserAlreadyExistsError(400, "Rejected to create a User", "User already exists");
+               throw new ErrUserAlreadyExists("Rejected to create a User", "User already exists");
           }
 
-          const user: User = await prismaClient.user.create({
-               data: { ...req, password: await bcrypt.hash(req.password, 10) }
+          const user: User = await this.userRepository.create({
+               ...req, password: await bcrypt.hash(req.password, 10)
           });
           return toUserResponse(user);
      }
 
-     public static async login(req: UserLoginRequest): Promise<UserResponse> {
-          const user: User | null = await prismaClient.user.findFirst({
-               where: { email: req.email }
-          });
+     public async login(req: UserLoginRequest): Promise<UserResponse> {
+          const user: User | null = await this.userRepository.findByEmail(req.email);
           if (!user) {
-               throw new UserInvalidCredentialsError(400, "Rejected to a login user", "Email or password is wrong");
+               throw new ErrUserInvalidCredentials("Rejected to a login user", "Email or password is wrong");
           }
 
           const isPasswordValid: boolean = await bcrypt.compare(
                req.password, user.password,
           );
           if (!isPasswordValid) {
-               throw new UserInvalidCredentialsError(400, "Rejected to a login user", "Email or password is wrong");
+               throw new ErrUserInvalidCredentials("Rejected to a login user", "Email or password is wrong");
           }
 
           return toUserResponse(user);
      }
 
-     public static async getProfile(user: User): Promise<UserResponse> {
+     public async getProfile(userId: number): Promise<UserResponse> {
+          const user: User | null = await this.userRepository.findById(userId);
+          if (!user) {
+               throw new ErrUserNotFound("Rejected to get a user", "User not found");
+          }
+
           return toUserResponse(user);
      }
 
-     public static async updateProfile(userId: number, req: UserUpdateRequest): Promise<UserResponse> {
-          const user: User = await prismaClient.user.update({
-               where: { id: userId }, data: req,
-          });
-          return toUserResponse(user);
+     public async updateProfile(userId: number, req: UserUpdateRequest): Promise<UserResponse> {
+          const user: User | null = await this.userRepository.findById(userId);
+          if (!user) {
+               throw new ErrUserNotFound("Rejected to update a user", "User not found");
+          }
+
+          const updatedUser: User = await this.userRepository.update(userId, req);
+          return toUserResponse(updatedUser);
      }
 
-     public static async changePassword(user: User, req: UserChangePasswordRequest): Promise<UserResponse> {
+     public async changePassword(userId: number, req: UserChangePasswordRequest): Promise<UserResponse> {
+          const user: User | null = await this.userRepository.findById(userId);
+          if (!user) {
+               throw new ErrUserNotFound("Rejected to change password", "User not found");
+          }
+
           const isCurrentPasswordValid: boolean = await bcrypt.compare(
                req.currentPassword, user.password,
           );
           if (!isCurrentPasswordValid) {
-               throw new UserIncorrectPasswordError(401, "Rejected to change password", "Incorrect current password");
+               throw new ErrUserIncorrectPassword("Rejected to change password", "Incorrect current password");
           }
 
-          const updatedUser: User = await prismaClient.user.update({
-               where: { id: user.id },
-               data: { password: await bcrypt.hash(req.newPassword, 10) }
+          const updatedUser: User = await this.userRepository.update(userId, {
+               password: await bcrypt.hash(req.newPassword, 10)
           });
           return toUserResponse(updatedUser);
      }

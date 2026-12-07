@@ -1,4 +1,4 @@
-import { app } from './../src/server';
+import { app } from '../../src/server';
 import supertest, { Response } from "supertest";
 import { TestUtil } from "./test-util";
 import { Task, User } from '@prisma/client';

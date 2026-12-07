@@ -1,6 +1,6 @@
 import supertest, { Response } from "supertest";
 import { TestUtil } from "./test-util";
-import { app } from '../src/server';
+import { app } from '../../src/server';
 
 describe("Test registration operations -> POST /api/v1/users/register", (): void => {
 
