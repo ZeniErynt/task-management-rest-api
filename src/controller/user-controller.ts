@@ -1,17 +1,19 @@
-import { NextFunction, Request, Response } from "express";
+import { CookieOptions, NextFunction, Request, Response } from "express";
 import { UserService } from "../service/user-service";
 import { TokenUtil } from "../service/token";
 import { AuthRequest } from "../middleware/auth-middleware";
-import { json } from "./response";
-import { validate } from "./request";
+import { success } from "./response";
 import {
      UserChangePasswordRequest,
      UserLoginRequest,
      UserResponse,
      UserRegisterRequest,
      UserUpdateRequest,
-     UserRules,
+     ErrUser
 } from "../model/user";
+
+// The JWT lives in an httpOnly cookie, so scripts in the browser cannot read it
+const LOGIN_COOKIE_OPTIONS: CookieOptions = { httpOnly: true, secure: true, sameSite: "strict" };
 
 export class UserController {
 
@@ -19,11 +21,11 @@ export class UserController {
 
      public async register(req: Request, res: Response, next: NextFunction): Promise<void> {
           try {
-               const request: UserRegisterRequest = validate(UserRules.register, req.body);
+               const request: UserRegisterRequest = req.body;
 
                const user: UserResponse = await this.userService.register(request);
 
-               json(res, 200, "Register successfully", user, {});
+               success(res, 201, "User registered", user);
           } catch (err) {
                next(err);
           }
@@ -31,25 +33,32 @@ export class UserController {
 
      public async login(req: Request, res: Response, next: NextFunction): Promise<void> {
           try {
-               const request: UserLoginRequest = validate(UserRules.login, req.body);
+               const request: UserLoginRequest = req.body;
 
                const user: UserResponse = await this.userService.login(request);
 
-               const token: string = await TokenUtil.sign({ ...user }, process.env.EXPIRES_IN!);
+               // Only the id goes into the token, so it never holds a stale username or email
+               const token: string = await TokenUtil.sign({ id: user.id }, process.env.EXPIRES_IN!);
 
-               res.cookie("login", token, { httpOnly: true, secure: true, sameSite: "strict" });
+               res.cookie("login", token, { ...LOGIN_COOKIE_OPTIONS, expires: TokenUtil.expiresAt(token) });
 
-               json(res, 200, "User logged in successfully", user, {});
+               success(res, 200, "Logged in", user);
           } catch (err) {
                next(err);
           }
+     }
+
+     public logout(req: Request, res: Response): void {
+          res.clearCookie("login", LOGIN_COOKIE_OPTIONS);
+
+          success(res, 200, "Logged out", {});
      }
 
      public async getProfile(req: AuthRequest, res: Response, next: NextFunction): Promise<void> {
           try {
                const user: UserResponse = await this.userService.getProfile(req.userId!);
 
-               json(res, 200, "User data retrieved successfully", user, {});
+               success(res, 200, "User retrieved", user);
           } catch (err) {
                next(err);
           }
@@ -57,11 +66,11 @@ export class UserController {
 
      public async updateProfile(req: AuthRequest, res: Response, next: NextFunction): Promise<void> {
           try {
-               const request: UserUpdateRequest = validate(UserRules.update, req.body);
+               const request: UserUpdateRequest = req.body;
 
                const user: UserResponse = await this.userService.updateProfile(req.userId!, request);
 
-               json(res, 200, "User updated successfully", user, {});
+               success(res, 200, "User updated", user);
           } catch (err) {
                next(err);
           }
@@ -69,11 +78,11 @@ export class UserController {
 
      public async changePassword(req: AuthRequest, res: Response, next: NextFunction): Promise<void> {
           try {
-               const request: UserChangePasswordRequest = validate(UserRules.changePassword, req.body);
+               const request: UserChangePasswordRequest = req.body;
 
                const user: UserResponse = await this.userService.changePassword(req.userId!, request);
 
-               json(res, 200, "Password updated successfully", user, {});
+               success(res, 200, "Password changed", user);
           } catch (err) {
                next(err);
           }

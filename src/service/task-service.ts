@@ -1,14 +1,15 @@
-import { Status, Task } from "@prisma/client";
+import { Task } from "@prisma/client";
 import { TaskRepository } from "../repository/task-repository";
 import {
      TaskCreateRequest,
      TaskFilterRequest,
-     TaskSortRequest,
+     TaskListRequest,
      TaskResponse,
      TaskUpdateRequest,
+     TaskRules,
      toTaskResponse,
-     TaskNotFoundError,
-     TaskInvalidStatusError
+     ErrTaskInvalidRequest,
+     ErrTaskNotFound
 } from "../model/task";
 
 export class TaskService {
@@ -16,77 +17,73 @@ export class TaskService {
      public constructor(private readonly taskRepository: TaskRepository) {}
 
      public async createTask(userId: number, req: TaskCreateRequest): Promise<TaskResponse> {
-          const task: Task = await this.taskRepository.create(userId, req);
+          const result = TaskRules.create.safeParse(req);
+          if (!result.success) {
+               throw new ErrTaskInvalidRequest("Title, description, dueDate, or status is invalid");
+          }
 
+          const task: Task = await this.taskRepository.create(userId, result.data);
           return toTaskResponse(task);
      }
 
-     public async getAllTasks(userId: number): Promise<TaskResponse[]> {
-          const tasks: Task[] = await this.taskRepository.findAllByOwner(userId);
+     public async getAllTasks(userId: number, req: TaskListRequest): Promise<TaskResponse[]> {
+          const result = TaskRules.list.safeParse(req);
+          if (!result.success) {
+               throw new ErrTaskInvalidRequest("Order must be asc or desc");
+          }
 
+          const tasks: Task[] = await this.taskRepository.findAllByOwner(userId, result.data.order);
           return tasks.map(toTaskResponse);
      }
 
      public async getTaskById(userId: number, taskId: number): Promise<TaskResponse> {
           const task: Task | null = await this.taskRepository.findByIdAndOwner(taskId, userId);
-
           if (!task) {
-               throw new TaskNotFoundError("No task found matching the criteria", "Task not found");
+               throw new ErrTaskNotFound("Task not found");
           }
-
           return toTaskResponse(task);
      }
 
      public async updateTask(userId: number, taskId: number, req: TaskUpdateRequest): Promise<TaskResponse> {
-          const existingTask: Task | null = await this.taskRepository.findByIdAndOwner(taskId, userId);
-
-          if (!existingTask) {
-               throw new TaskNotFoundError("Rejected to update a task", "Task not found");
+          const result = TaskRules.update.safeParse(req);
+          if (!result.success) {
+               throw new ErrTaskInvalidRequest("Title, description, dueDate, or status is invalid");
           }
 
-          const task: Task = await this.taskRepository.update(existingTask.id, existingTask.user_id, req);
+          const existingTask: Task | null = await this.taskRepository.findByIdAndOwner(taskId, userId);
+          if (!existingTask) {
+               throw new ErrTaskNotFound("Task not found");
+          }
 
+          const task: Task = await this.taskRepository.update(taskId, userId, result.data);
           return toTaskResponse(task);
      }
 
      public async deleteTask(userId: number, taskId: number): Promise<TaskResponse> {
           const existingTask: Task | null = await this.taskRepository.findByIdAndOwner(taskId, userId);
-
           if (!existingTask) {
-               throw new TaskNotFoundError("Rejected to delete a task", "Task not found");
+               throw new ErrTaskNotFound("Task not found");
           }
 
-          const task: Task = await this.taskRepository.delete(existingTask.id, existingTask.user_id);
-
+          const task: Task = await this.taskRepository.delete(taskId, userId);
           return toTaskResponse(task);
      }
 
      public async filterTasks(userId: number, req: TaskFilterRequest): Promise<TaskResponse[]> {
-          const status: Status | undefined = Object.values(Status).find(value => value === req.status.toUpperCase());
-
-          if (!status) {
-               throw new TaskInvalidStatusError("Invalid status query parameter",
-                    "The status parameter must be one of the following values: TODO, PROGRESS, COMPLETED");
+          const result = TaskRules.filter.safeParse(req);
+          if (!result.success) {
+               throw new ErrTaskInvalidRequest("Status must be TODO, PROGRESS, or COMPLETED");
           }
 
-          const tasks: Task[] = await this.taskRepository.findAllByOwnerAndStatus(userId, status);
-
-          return tasks.map(toTaskResponse);
-     }
-
-     public async sortTasks(userId: number, req: TaskSortRequest): Promise<TaskResponse[]> {
-          const tasks: Task[] = await this.taskRepository.findAllByOwnerSortedByDueDate(userId, req.order);
-
+          const tasks: Task[] = await this.taskRepository.findAllByOwnerAndStatus(userId, result.data.status);
           return tasks.map(toTaskResponse);
      }
 
      public async assignTask(userId: number): Promise<TaskResponse> {
           const task: Task | null = await this.taskRepository.findAssignableByOwner(userId);
-
           if (!task) {
-               throw new TaskNotFoundError("No task found matching the criteria", "Task not found");
+               throw new ErrTaskNotFound("No overdue task to assign");
           }
-
           return toTaskResponse(task);
      }
 

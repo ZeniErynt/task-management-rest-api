@@ -1,34 +1,36 @@
 import { NextFunction, Request, Response } from "express";
 import { JWTPayload } from "jose";
-import { json } from "../controller/response";
+import { fail } from "../controller/response";
 import { TokenUtil } from "../service/token";
 
 export interface AuthRequest extends Request {
      userId?: number;
 }
 
-export async function authMiddleware(req: AuthRequest, res: Response, next: NextFunction): Promise<void> {
-     const accessToken: string | undefined = req.cookies["login"];
-
-     if (!accessToken) {
-          json(res, 401, "Access denied", {}, "Missing or invalid token");
-          return;
+// Returns the user id from a valid login token, or null when the token is missing, invalid, or expired
+async function userIdFromToken(token: string | undefined): Promise<number | null> {
+     if (!token) {
+          return null;
      }
 
      try {
-          const decodeToken: JWTPayload = await TokenUtil.verify(accessToken);
-          const userId: number = Number(decodeToken.id);
+          const payload: JWTPayload = await TokenUtil.verify(token);
+          const userId: number = Number(payload.id);
 
-          if (!Number.isInteger(userId)) {
-               json(res, 401, "Access denied", {}, "Missing or invalid token");
-               return;
-          }
-
-          req.userId = userId;
+          return Number.isInteger(userId) ? userId : null;
      } catch (error) {
-          json(res, 401, "Access denied", {}, "Missing or invalid token");
+          return null;
+     }
+}
+
+export async function authMiddleware(req: AuthRequest, res: Response, next: NextFunction): Promise<void> {
+     const userId: number | null = await userIdFromToken(req.cookies["login"]);
+
+     if (userId === null) {
+          fail(res, 401, "Missing or invalid login token");
           return;
      }
 
+     req.userId = userId;
      next();
 }

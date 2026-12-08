@@ -30,6 +30,19 @@ describe("TokenUtil", (): void => {
           await expect(TokenUtil.verify(token)).rejects.toThrow();
      });
 
+     it("should read the expiry of a signed token", async (): Promise<void> => {
+          const token: string = await TokenUtil.sign({ id: 1 }, "1h");
+
+          expect(TokenUtil.expiresAt(token).getTime()).toBe((await TokenUtil.verify(token)).exp! * 1000);
+     });
+
+     it("should refuse to sign or verify without a secret", async (): Promise<void> => {
+          delete process.env.TOKEN_SECRET_KEY;
+
+          await expect(TokenUtil.sign({ id: 1 }, "1h")).rejects.toThrow("TOKEN_SECRET_KEY is not set");
+          await expect(TokenUtil.verify("any.token.here")).rejects.toThrow("TOKEN_SECRET_KEY is not set");
+     });
+
      it("should reject a malformed token", async (): Promise<void> => {
           await expect(TokenUtil.verify("not-a-jwt")).rejects.toThrow();
      });

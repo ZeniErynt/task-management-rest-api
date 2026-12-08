@@ -20,11 +20,11 @@ describe("TaskRepository", (): void => {
      });
 
      it("should scope every lookup to the owner", async (): Promise<void> => {
-          await taskRepository.findAllByOwner(1);
+          await taskRepository.findAllByOwner(1, "desc");
           await taskRepository.findByIdAndOwner(10, 1);
           await taskRepository.findAllByOwnerAndStatus(1, "TODO");
 
-          expect(prismaTask.findMany).toHaveBeenCalledWith({ where: { user_id: 1 } });
+          expect(prismaTask.findMany).toHaveBeenCalledWith({ where: { user_id: 1 }, orderBy: { dueDate: "desc" } });
           expect(prismaTask.findFirst).toHaveBeenCalledWith({ where: { id: 10, user_id: 1 } });
           expect(prismaTask.findMany).toHaveBeenCalledWith({ where: { user_id: 1, status: "TODO" } });
      });
@@ -38,12 +38,6 @@ describe("TaskRepository", (): void => {
                data: { title: "Updated", dueDate: new Date(1700000000000) }
           });
           expect(prismaTask.delete).toHaveBeenCalledWith({ where: { id: 10, user_id: 1 } });
-     });
-
-     it("should sort all of the owner's tasks by dueDate using the given order", async (): Promise<void> => {
-          await taskRepository.findAllByOwnerSortedByDueDate(1, "desc");
-
-          expect(prismaTask.findMany).toHaveBeenCalledWith({ where: { user_id: 1 }, orderBy: { dueDate: "desc" } });
      });
 
      it("should find the most overdue task that is not completed", async (): Promise<void> => {

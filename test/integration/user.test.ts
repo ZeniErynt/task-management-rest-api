@@ -1,561 +1,281 @@
 import supertest, { Response } from "supertest";
-import { TestUtil } from "./test-util";
-import { app } from '../../src/server';
+import { TEST_USER, TestUtil } from "./test-util";
+import { app } from "../../src/server";
 
-describe("Test registration operations -> POST /api/v1/users/register", (): void => {
+const INVALID_COOKIE: string = "login=invalid-token";
 
-     afterEach(async (): Promise<void> => {
-          await TestUtil.deleteTestUser();
+afterEach(async (): Promise<void> => {
+     await TestUtil.deleteTestUser();
+});
+
+describe("POST /api/v1/users/register", (): void => {
+
+     it("should register a new user", async (): Promise<void> => {
+          const response: Response = await supertest(app).post("/api/v1/users/register").send(TEST_USER);
+
+          expect(response.statusCode).toBe(201);
+          expect(response.body).toEqual({
+               success: true,
+               message: "User registered",
+               data: { id: expect.any(Number), username: "example", email: "example@example.com" }
+          });
      });
 
-     it("should to be abel a new user register", async (): Promise<void> => {
-          const register: Response = await supertest(app)
+     it("should reject invalid data", async (): Promise<void> => {
+          const response: Response = await supertest(app)
                .post("/api/v1/users/register")
-               .send({
-                    username: "example",
-                    email: "example@example.com",
-                    password: "Password123"
-               });
+               .send({ username: "", email: "", password: "" });
 
-          console.info(register.body);
-
-          expect(register.statusCode).toBe(200);
-          expect(register.body.success).toBeTruthy();
-          expect(register.body.message).toBe("Register successfully");
-          expect(register.body.data.id).toBeDefined();
-          expect(register.body.data.username).toBe("example");
-          expect(register.body.data.email).toBe("example@example.com");
+          expect(response.statusCode).toBe(400);
+          expect(response.body.success).toBe(false);
+          expect(response.body.message).toBe("Username, email, or password is invalid");
+          expect(response.body).not.toHaveProperty("errors");
      });
 
-     it("should reject if data is invalid, register test", async (): Promise<void> => {
-          const register: Response = await supertest(app)
+     it("should reject a username that is already used", async (): Promise<void> => {
+          await TestUtil.createTestUser();
+
+          const response: Response = await supertest(app)
                .post("/api/v1/users/register")
-               .send({
-                    username: "",
-                    email: "",
-                    password: ""
-               });
+               .send({ ...TEST_USER, email: "another@example.com" });
 
-          console.info(register.body);
-
-          expect(register.statusCode).toBe(400);
-          expect(register.body.success).toBeFalsy();
-          expect(register.body.message).toBeDefined();
-          expect(register.body.errors).toBeDefined();
-          expect(register.body.data).toEqual({});
+          expect(response.statusCode).toBe(400);
+          expect(response.body.message).toBe("Username or email is already taken");
      });
 
-     it("should reject if username is already exitst", async (): Promise<void> => {
-          let register: Response = await supertest(app)
+     it("should reject an email that is already used", async (): Promise<void> => {
+          await TestUtil.createTestUser();
+
+          const response: Response = await supertest(app)
                .post("/api/v1/users/register")
-               .send({
-                    username: "example",
-                    email: "example@example.com",
-                    password: "Password123"
-               });
+               .send({ ...TEST_USER, username: "newusername" });
 
-          console.info(register.body);
+          expect(response.statusCode).toBe(400);
+          expect(response.body.message).toBe("Username or email is already taken");
+     });
 
-          expect(register.statusCode).toBe(200);
-          expect(register.body.success).toBeTruthy();
-          expect(register.body.message).toBe("Register successfully");
-          expect(register.body.data.id).toBeDefined();
-          expect(register.body.data.username).toBe("example");
-          expect(register.body.data.email).toBe("example@example.com");
+     it("should answer 400, not 500, to the losers of simultaneous registrations", async (): Promise<void> => {
+          const responses: Response[] = await Promise.all([
+               supertest(app).post("/api/v1/users/register").send(TEST_USER),
+               supertest(app).post("/api/v1/users/register").send(TEST_USER),
+               supertest(app).post("/api/v1/users/register").send(TEST_USER)
+          ]);
 
-          register = await supertest(app)
-               .post("/api/v1/users/register")
-               .send({
-                    username: "example",
-                    email: "example@example.com",
-                    password: "Password123"
-               });
-          
-          console.info(register.body);
-          
-          expect(register.statusCode).toBe(400);
-          expect(register.body.success).toBeFalsy();
-          expect(register.body.message).toBeDefined();
-          expect(register.body.errors).toBeDefined();
-          expect(register.body.data).toEqual({});
+          expect(responses.map((response) => response.statusCode).sort()).toEqual([201, 400, 400]);
      });
 
 });
 
-describe("Test login operations -> POST /api/v1/users/login", () => {
+describe("POST /api/v1/users/login", (): void => {
 
      beforeEach(async (): Promise<void> => {
           await TestUtil.createTestUser();
      });
 
-     afterEach(async (): Promise<void> => {
-          await TestUtil.deleteTestUser();
+     it("should log in and set an httpOnly login cookie that expires", async (): Promise<void> => {
+          const response: Response = await supertest(app)
+               .post("/api/v1/users/login")
+               .send({ email: TEST_USER.email, password: TEST_USER.password });
+
+          expect(response.statusCode).toBe(200);
+          expect(response.body.data).toEqual({ id: expect.any(Number), username: "example", email: "example@example.com" });
+          expect(response.headers["set-cookie"][0]).toMatch(/^login=.+; Path=\/; Expires=.+; HttpOnly; Secure; SameSite=Strict$/);
      });
 
-     it("should to be able user login", async (): Promise<void> => {
-          const login: Response = await supertest(app)
-               .post("/api/v1/users/login")
-               .send({
-                    email: "example@example.com",
-                    password: "Password123"
-               });
-          
-          console.info(login.body);
-          console.info(login.headers["set-cookie"][0]);
+     it("should reject invalid data", async (): Promise<void> => {
+          const response: Response = await supertest(app).post("/api/v1/users/login").send({ email: "", password: "" });
 
-          expect(login.statusCode).toBe(200);
-          expect(login.headers["set-cookie"][0]).toBeDefined();
-          expect(login.body.success).toBeTruthy();
-          expect(login.body.message).toBeDefined();
-          expect(login.body.data.id).toBeDefined();
-          expect(login.body.data.username).toBe("example");
-          expect(login.body.data.email).toBe("example@example.com");
-          expect(login.body.data.errors).toBeUndefined();
+          expect(response.statusCode).toBe(400);
+          expect(response.body.message).toBe("Email or password is invalid");
      });
 
-     it("should reject if data is invalid, login test", async (): Promise<void> => {
-          const login: Response = await supertest(app)
+     it("should reject a wrong password without telling which field is wrong", async (): Promise<void> => {
+          const response: Response = await supertest(app)
                .post("/api/v1/users/login")
-               .send({
-                    email: "",
-                    password: ""
-               });
+               .send({ email: TEST_USER.email, password: "WrongPassword1" });
 
-          console.info(login.body);
-
-          expect(login.statusCode).toBe(400);
-          expect(login.body.success).toBeFalsy();
-          expect(login.body.message).toBeDefined();
-          expect(login.body.errors).toBeDefined();
-          expect(login.body.data.data).toBeUndefined();
+          expect(response.statusCode).toBe(400);
+          expect(response.body.message).toBe("Email or password is wrong");
+          expect(response.headers["set-cookie"]).toBeUndefined();
      });
 
-     it("should reject if password is wrong, login test", async (): Promise<void> => {
-          const login: Response = await supertest(app)
+     it("should reject an unknown email the same way", async (): Promise<void> => {
+          const response: Response = await supertest(app)
                .post("/api/v1/users/login")
-               .send({
-                    email: "example@example.com",
-                    password: "Salah123"
-               });
+               .send({ email: "nobody@example.com", password: TEST_USER.password });
 
-          console.info(login.body);
-
-          expect(login.statusCode).toBe(400);
-          expect(login.body.success).toBeFalsy();
-          expect(login.body.message).toBeDefined();
-          expect(login.body.errors).toBeDefined();
-          expect(login.body.data.data).toBeUndefined();
+          expect(response.statusCode).toBe(400);
+          expect(response.body.message).toBe("Email or password is wrong");
      });
 
 });
 
-describe("Test get operation -> GET /api/v1/users/me/", (): void => {
+describe("POST /api/v1/users/logout", (): void => {
+
+     it("should clear the login cookie", async (): Promise<void> => {
+          await TestUtil.createTestUser();
+
+          const response: Response = await supertest(app).post("/api/v1/users/logout").set("Cookie", await TestUtil.login());
+
+          expect(response.statusCode).toBe(200);
+          expect(response.headers["set-cookie"][0]).toMatch(/^login=;.*Expires=Thu, 01 Jan 1970/);
+     });
+
+});
+
+describe("GET /api/v1/users/me", (): void => {
 
      beforeEach(async (): Promise<void> => {
           await TestUtil.createTestUser();
      });
 
-     afterEach(async (): Promise<void> => {
-          await TestUtil.deleteTestUser();
+     it("should return the current user's profile", async (): Promise<void> => {
+          const response: Response = await supertest(app).get("/api/v1/users/me").set("Cookie", await TestUtil.login());
+
+          expect(response.statusCode).toBe(200);
+          expect(response.body.data).toEqual({ id: expect.any(Number), username: "example", email: "example@example.com" });
      });
 
-     it("should can to get user", async (): Promise<void> => {
-          const login: Response = await supertest(app)
-               .post("/api/v1/users/login")
-               .send({
-                    email: "example@example.com",
-                    password: "Password123"
-               });
+     it("should reject an invalid token", async (): Promise<void> => {
+          const response: Response = await supertest(app).get("/api/v1/users/me").set("Cookie", INVALID_COOKIE);
 
-          const token: string = login.headers["set-cookie"][0];
-
-          expect(login.statusCode).toBe(200);
-          expect(login.headers["set-cookie"][0]).toBeDefined();
-          expect(login.body.success).toBeTruthy();
-          expect(login.body.message).toBeDefined();
-          expect(login.body.data.id).toBeDefined();
-          expect(login.body.data.username).toBe("example");
-          expect(login.body.data.email).toBe("example@example.com");
-
-          const get: Response = await supertest(app)
-               .get("/api/v1/users/me")
-               .set("Cookie", `${token}`)
-
-          console.info(get.body);
-
-          expect(get.statusCode).toBe(200);
-          expect(get.body.success).toBeTruthy();
-          expect(get.body.message).toBeDefined();
-          expect(get.body.data.id).toBeDefined();
-          expect(get.body.data.username).toBe("example");
-          expect(get.body.data.email).toBe("example@example.com");
-          expect(get.body.errors).toBeDefined();
+          expect(response.statusCode).toBe(401);
+          expect(response.body.message).toBe("Missing or invalid login token");
      });
 
-     it("should reject if token is invalid, get test", async (): Promise<void> => {
-          const login: Response = await supertest(app)
-               .post("/api/v1/users/login")
-               .send({
-                    email: "example@example.com",
-                    password: "Password123"
-               });
+     it("should reject a request without a token", async (): Promise<void> => {
+          const response: Response = await supertest(app).get("/api/v1/users/me");
 
-          const token: string = login.headers["set-cookie"][0];
-
-          expect(login.statusCode).toBe(200);
-          expect(login.headers["set-cookie"][0]).toBeDefined();
-          expect(login.body.success).toBeTruthy();
-          expect(login.body.message).toBeDefined();
-          expect(login.body.data.username).toBe("example");
-          expect(login.body.data.email).toBe("example@example.com");
-
-          const get: Response = await supertest(app)
-               .get("/api/v1/users/me")
-               .set("Cookie", `salah`)
-
-          console.info(get.body);
-
-          expect(get.statusCode).toBe(401);
-          expect(get.body.success).toBeFalsy();
-          expect(get.body.message).toBeDefined();
-          expect(get.body.errors).toBeDefined();
+          expect(response.statusCode).toBe(401);
      });
 
 });
 
-describe("Test update operastions -> PUT /api/v1/users/me", (): void => {
+describe("PUT /api/v1/users/me", (): void => {
 
      beforeEach(async (): Promise<void> => {
           await TestUtil.createTestUser();
      });
 
-     afterEach(async (): Promise<void> => {
-          await TestUtil.deleteTestUser();
-     });
-
-     it("should to be abel update user data", async (): Promise<void> => {
-          const login: Response = await supertest(app)
-               .post("/api/v1/users/login")
-               .send({
-                    email: "example@example.com",
-                    password: "Password123"
-               });
-
-          const token: string = login.headers["set-cookie"][0];
-
-          expect(login.statusCode).toBe(200);
-          expect(login.headers["set-cookie"][0]).toBeDefined();
-          expect(login.body.success).toBeTruthy();
-          expect(login.body.message).toBeDefined();
-          expect(login.body.data.username).toBe("example");
-          expect(login.body.data.email).toBe("example@example.com");
-
-          const update: Response = await supertest(app)
+     it("should update the username and email", async (): Promise<void> => {
+          const response: Response = await supertest(app)
                .put("/api/v1/users/me")
-               .set("Cookie", `${token}`)
-               .send({
-                    username: "newusername",
-                    email: "newemail@example.com"
-               });
+               .set("Cookie", await TestUtil.login())
+               .send({ username: "newusername", email: "newemail@example.com" });
 
-          console.info(update.body);
-
-          expect(update.statusCode).toBe(200);
-          expect(update.body.success).toBeTruthy();
-          expect(update.body.message).toBeDefined();
-          expect(update.body.data).toBeDefined();
+          expect(response.statusCode).toBe(200);
+          expect(response.body.data).toEqual({ id: expect.any(Number), username: "newusername", email: "newemail@example.com" });
      });
 
-     it("should reject if data is invalid, update test", async (): Promise<void> => {
-          const login: Response = await supertest(app)
-               .post("/api/v1/users/login")
-               .send({
-                    email: "example@example.com",
-                    password: "Password123"
-               });
-
-          const token: string = login.headers["set-cookie"][0];
-
-          expect(login.statusCode).toBe(200);
-          expect(login.headers["set-cookie"][0]).toBeDefined();
-          expect(login.body.success).toBeTruthy();
-          expect(login.body.message).toBeDefined();
-          expect(login.body.data.username).toBe("example");
-          expect(login.body.data.email).toBe("example@example.com");
-
-          const update: Response = await supertest(app)
+     it("should allow keeping the same email", async (): Promise<void> => {
+          const response: Response = await supertest(app)
                .put("/api/v1/users/me")
-               .set("Cookie", `${token}`)
-               .send({
-                    username: "",
-                    email: ""
-               });
+               .set("Cookie", await TestUtil.login())
+               .send({ email: TEST_USER.email });
 
-          console.info(update.body);
-
-          expect(update.statusCode).toBe(400);
-          expect(update.body.success).toBeFalsy();
-          expect(update.body.message).toBeDefined();
-          expect(update.body.errors).toBeDefined();
-          expect(update.body.data.data).toBeUndefined();
+          expect(response.statusCode).toBe(200);
      });
 
-     it("should reject if token is wrong, update test", async (): Promise<void> => {
-          const login: Response = await supertest(app)
-               .post("/api/v1/users/login")
-               .send({
-                    email: "example@example.com",
-                    password: "Password123"
-               });
+     it("should reject an email used by another user", async (): Promise<void> => {
+          await supertest(app).post("/api/v1/users/register").send({ username: "newusername", email: "new@example.com", password: "Password123" });
 
-          const token: string = login.headers["set-cookie"][0];
-
-          expect(login.statusCode).toBe(200);
-          expect(login.headers["set-cookie"][0]).toBeDefined();
-          expect(login.body.success).toBeTruthy();
-          expect(login.body.message).toBeDefined();
-          expect(login.body.data.username).toBe("example");
-          expect(login.body.data.email).toBe("example@example.com");
-
-          const update: Response = await supertest(app)
+          const response: Response = await supertest(app)
                .put("/api/v1/users/me")
-               .set("Cookie", `salah`)
-               .send({
-                    username: "newusername",
-                    email: "newemail@example@gmail.com"
-               });
+               .set("Cookie", await TestUtil.login("new@example.com"))
+               .send({ email: TEST_USER.email });
 
-          console.info(update.body);
+          expect(response.statusCode).toBe(400);
+          expect(response.body.message).toBe("Username or email is already taken");
+     });
 
-          expect(update.statusCode).toBe(401);
-          expect(update.body.success).toBeFalsy();
-          expect(update.body.message).toBeDefined();
-          expect(update.body.errors).toBeDefined();
-          expect(update.body.data.data).toBeUndefined();
+     it("should reject invalid data", async (): Promise<void> => {
+          const response: Response = await supertest(app)
+               .put("/api/v1/users/me")
+               .set("Cookie", await TestUtil.login())
+               .send({ username: "", email: "" });
+
+          expect(response.statusCode).toBe(400);
+     });
+
+     it("should reject an invalid token", async (): Promise<void> => {
+          const response: Response = await supertest(app)
+               .put("/api/v1/users/me")
+               .set("Cookie", INVALID_COOKIE)
+               .send({ username: "newusername" });
+
+          expect(response.statusCode).toBe(401);
      });
 
 });
 
-describe("Test change password operation -> PUT /api/v1/users/change-password", (): void => {
+describe("PUT /api/v1/users/change-password", (): void => {
 
      beforeEach(async (): Promise<void> => {
           await TestUtil.createTestUser();
      });
 
-     afterEach(async (): Promise<void> => {
-          await TestUtil.deleteTestUser();
-     });
-
-     it("should can change password user", async (): Promise<void> => {
-          const login: Response = await supertest(app)
-               .post("/api/v1/users/login")
-               .send({
-                    email: "example@example.com",
-                    password: "Password123"
-               });
-
-          const token: string = login.headers["set-cookie"][0];
-
-          expect(login.statusCode).toBe(200);
-          expect(login.headers["set-cookie"][0]).toBeDefined();
-          expect(login.body.success).toBeTruthy();
-          expect(login.body.message).toBeDefined();
-          expect(login.body.data.username).toBe("example");
-          expect(login.body.data.email).toBe("example@example.com");
-
-          const changePassword: Response = await supertest(app)
+     it("should change the password so only the new one works", async (): Promise<void> => {
+          const response: Response = await supertest(app)
                .put("/api/v1/users/change-password")
-               .set("Cookie", `${token}`)
-               .send({
-                    currentPassword: "Password123",
-                    newPassword: "Newpassword456"
-               });
+               .set("Cookie", await TestUtil.login())
+               .send({ currentPassword: TEST_USER.password, newPassword: "NewPassword456" });
 
-          console.info(changePassword.body);
+          const loginWithOld: Response = await supertest(app).post("/api/v1/users/login").send({ email: TEST_USER.email, password: TEST_USER.password });
+          const loginWithNew: Response = await supertest(app).post("/api/v1/users/login").send({ email: TEST_USER.email, password: "NewPassword456" });
 
-          expect(changePassword.statusCode).toBe(200);
-          expect(changePassword.body.success).toBeTruthy();
-          expect(changePassword.body.message).toBeDefined();
-          expect(changePassword.body.data.id).toBeDefined();
-          expect(changePassword.body.data.username).toBe("example");
-          expect(changePassword.body.data.email).toBe("example@example.com");
+          expect(response.statusCode).toBe(200);
+          expect(response.body.data).toEqual({ id: expect.any(Number), username: "example", email: "example@example.com" });
+          expect(loginWithOld.statusCode).toBe(400);
+          expect(loginWithNew.statusCode).toBe(200);
      });
 
-     it("should reject current passwrod is wrong", async (): Promise<void> => {
-          const login: Response = await supertest(app)
-               .post("/api/v1/users/login")
-               .send({
-                    email: "example@example.com",
-                    password: "Password123"
-               });
-
-          const token: string = login.headers["set-cookie"][0];
-
-          expect(login.statusCode).toBe(200);
-          expect(login.headers["set-cookie"][0]).toBeDefined();
-          expect(login.body.success).toBeTruthy();
-          expect(login.body.message).toBeDefined();
-          expect(login.body.data.username).toBe("example");
-          expect(login.body.data.email).toBe("example@example.com");
-
-          const changePassword: Response = await supertest(app)
+     it("should reject a wrong current password", async (): Promise<void> => {
+          const response: Response = await supertest(app)
                .put("/api/v1/users/change-password")
-               .set("Cookie", `${token}`)
-               .send({
-                    currentPassword: "Salah123",
-                    newPassword: "Newpassword456"
-               });
+               .set("Cookie", await TestUtil.login())
+               .send({ currentPassword: "WrongPassword1", newPassword: "NewPassword456" });
 
-          console.info(changePassword.body);
-
-          expect(changePassword.statusCode).toBe(401);
-          expect(changePassword.body.success).toBeFalsy();
-          expect(changePassword.body.message).toBeDefined();
-          expect(changePassword.body.errors).toBeDefined();
-          expect(changePassword.body.data.data).toBeUndefined();
+          expect(response.statusCode).toBe(401);
+          expect(response.body.message).toBe("Current password is incorrect");
      });
 
-     it("should reject if data is invalid, change password test", async (): Promise<void> => {
-          const login: Response = await supertest(app)
-               .post("/api/v1/users/login")
-               .send({
-                    email: "example@example.com",
-                    password: "Password123"
-               });
-
-          const token: string = login.headers["set-cookie"][0];
-
-          expect(login.statusCode).toBe(200);
-          expect(login.headers["set-cookie"][0]).toBeDefined();
-          expect(login.body.success).toBeTruthy();
-          expect(login.body.message).toBeDefined();
-          expect(login.body.data.username).toBe("example");
-          expect(login.body.data.email).toBe("example@example.com");
-
-          const changePassword: Response = await supertest(app)
+     it("should reject a new password that breaks the password policy", async (): Promise<void> => {
+          const response: Response = await supertest(app)
                .put("/api/v1/users/change-password")
-               .set("Cookie", `${token}`)
-               .send({
-                    currentPassword: "",
-                    newPassword: ""
-               });
+               .set("Cookie", await TestUtil.login())
+               .send({ currentPassword: TEST_USER.password, newPassword: "short" });
 
-          console.info(changePassword.body);
-
-          expect(changePassword.statusCode).toBe(400);
-          expect(changePassword.body.success).toBeFalsy();
-          expect(changePassword.body.message).toBeDefined();
-          expect(changePassword.body.errors).toBeDefined();
-          expect(changePassword.body.data.data).toBeUndefined();
+          expect(response.statusCode).toBe(400);
      });
 
-     it("should reject if token is invalid, change password test", async (): Promise<void> => {
-          const login: Response = await supertest(app)
-               .post("/api/v1/users/login")
-               .send({
-                    email: "example@example.com",
-                    password: "Password123"
-               });
-
-          const token: string = login.headers["set-cookie"][0];
-
-          expect(login.statusCode).toBe(200);
-          expect(login.headers["set-cookie"][0]).toBeDefined();
-          expect(login.body.success).toBeTruthy();
-          expect(login.body.message).toBeDefined();
-          expect(login.body.data.username).toBe("example");
-          expect(login.body.data.email).toBe("example@example.com");
-
-          const changePassword: Response = await supertest(app)
+     it("should reject an invalid token", async (): Promise<void> => {
+          const response: Response = await supertest(app)
                .put("/api/v1/users/change-password")
-               .set("Cookie", `Salah`)
-               .send({
-                    currentPassword: "Password123",
-                    newPassword: "Newpassword456"
-               });
+               .set("Cookie", INVALID_COOKIE)
+               .send({ currentPassword: TEST_USER.password, newPassword: "NewPassword456" });
 
-          console.info(changePassword.body);
-
-          expect(changePassword.statusCode).toBe(401);
-          expect(changePassword.body.success).toBeFalsy();
-          expect(changePassword.body.message).toBeDefined();
-          expect(changePassword.body.errors).toBeDefined();
-          expect(changePassword.body.data.data).toBeUndefined();
+          expect(response.statusCode).toBe(401);
      });
 
 });
 
-describe("Test unique email", (): void => {
+describe("Request errors", (): void => {
 
-     beforeEach(async (): Promise<void> => {
-          await TestUtil.createTestUser();
-     });
-
-     afterEach(async (): Promise<void> => {
-          await TestUtil.deleteTestUser();
-     });
-
-     it("should reject registering with an email that is already used", async (): Promise<void> => {
-          const register: Response = await supertest(app)
-               .post("/api/v1/users/register")
-               .send({ username: "newusername", email: "example@example.com", password: "Password123" });
-
-          expect(register.statusCode).toBe(400);
-          expect(register.body.errors).toBe("Username or email already exists");
-     });
-
-     it("should reject updating the email to one used by another user", async (): Promise<void> => {
-          await supertest(app)
-               .post("/api/v1/users/register")
-               .send({ username: "newusername", email: "new@example.com", password: "Password123" });
-
-          const login: Response = await supertest(app)
-               .post("/api/v1/users/login")
-               .send({ email: "new@example.com", password: "Password123" });
-
-          const update: Response = await supertest(app)
-               .put("/api/v1/users/me")
-               .set("Cookie", login.headers["set-cookie"][0])
-               .send({ email: "example@example.com" });
-
-          expect(update.statusCode).toBe(400);
-          expect(update.body.errors).toBe("Username or email already exists");
-     });
-
-     it("should allow keeping the same email when updating the profile", async (): Promise<void> => {
-          const login: Response = await supertest(app)
-               .post("/api/v1/users/login")
-               .send({ email: "example@example.com", password: "Password123" });
-
-          const update: Response = await supertest(app)
-               .put("/api/v1/users/me")
-               .set("Cookie", login.headers["set-cookie"][0])
-               .send({ email: "example@example.com" });
-
-          expect(update.statusCode).toBe(200);
-     });
-
-});
-
-describe("Test request errors", (): void => {
-
-     it("should respond 400 JSON for a malformed JSON body", async (): Promise<void> => {
-          const register: Response = await supertest(app)
+     it("should answer 400 JSON to a malformed JSON body", async (): Promise<void> => {
+          const response: Response = await supertest(app)
                .post("/api/v1/users/register")
                .set("Content-Type", "application/json")
                .send('{"username": "example",');
 
-          expect(register.statusCode).toBe(400);
-          expect(register.body.success).toBeFalsy();
-          expect(register.body.message).toBe("Invalid JSON body");
+          expect(response.statusCode).toBe(400);
+          expect(response.body.message).toMatch(/^Invalid JSON body: /);
      });
 
-     it("should respond 404 JSON for an unknown route", async (): Promise<void> => {
-          const unknown: Response = await supertest(app).get("/api/v1/unknown");
+     it("should answer 404 JSON to an unknown route", async (): Promise<void> => {
+          const response: Response = await supertest(app).get("/api/v1/unknown");
 
-          expect(unknown.statusCode).toBe(404);
-          expect(unknown.body.success).toBeFalsy();
-          expect(unknown.body.errors).toBe("Cannot GET /api/v1/unknown");
+          expect(response.statusCode).toBe(404);
+          expect(response.body.message).toBe("Route GET /api/v1/unknown not found");
      });
 
 });

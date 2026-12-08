@@ -45,7 +45,7 @@
                          }
                     },
                     "responses": {
-                         "200": {
+                         "201": {
                               "description": "User registered.",
                               "content": {
                                    "application/json": {
@@ -54,8 +54,7 @@
                                              "required": [
                                                   "success",
                                                   "message",
-                                                  "data",
-                                                  "errors"
+                                                  "data"
                                              ],
                                              "properties": {
                                                   "success": {
@@ -64,26 +63,21 @@
                                                   },
                                                   "message": {
                                                        "type": "string",
-                                                       "example": "Register successfully"
+                                                       "example": "User registered"
                                                   },
                                                   "data": {
                                                        "$ref": "#/components/schemas/User"
-                                                  },
-                                                  "errors": {
-                                                       "type": "object",
-                                                       "example": {}
                                                   }
                                              }
                                         },
                                         "example": {
                                              "success": true,
-                                             "message": "Register successfully",
+                                             "message": "User registered",
                                              "data": {
                                                   "id": 1,
                                                   "username": "exampleusername",
                                                   "email": "example@example.com"
-                                             },
-                                             "errors": {}
+                                             }
                                         }
                                    }
                               }
@@ -100,13 +94,7 @@
                                                   "summary": "Request body or query failed validation",
                                                   "value": {
                                                        "success": false,
-                                                       "message": "Validation failed. Please check your input.",
-                                                       "errors": [
-                                                            {
-                                                                 "path": "username",
-                                                                 "message": "String must contain at least 5 character(s)"
-                                                            }
-                                                       ],
+                                                       "message": "Username, email, or password is invalid",
                                                        "data": {}
                                                   }
                                              },
@@ -114,8 +102,7 @@
                                                   "summary": "Username or email is already used",
                                                   "value": {
                                                        "success": false,
-                                                       "message": "Rejected to create a User",
-                                                       "errors": "Username or email already exists",
+                                                       "message": "Username or email is already taken",
                                                        "data": {}
                                                   }
                                              },
@@ -123,8 +110,7 @@
                                                   "summary": "Request body is not valid JSON",
                                                   "value": {
                                                        "success": false,
-                                                       "message": "Invalid JSON body",
-                                                       "errors": "Unexpected end of JSON input",
+                                                       "message": "Invalid JSON body: Unexpected end of JSON input",
                                                        "data": {}
                                                   }
                                              }
@@ -170,8 +156,7 @@
                                              "required": [
                                                   "success",
                                                   "message",
-                                                  "data",
-                                                  "errors"
+                                                  "data"
                                              ],
                                              "properties": {
                                                   "success": {
@@ -180,26 +165,21 @@
                                                   },
                                                   "message": {
                                                        "type": "string",
-                                                       "example": "User logged in successfully"
+                                                       "example": "Logged in"
                                                   },
                                                   "data": {
                                                        "$ref": "#/components/schemas/User"
-                                                  },
-                                                  "errors": {
-                                                       "type": "object",
-                                                       "example": {}
                                                   }
                                              }
                                         },
                                         "example": {
                                              "success": true,
-                                             "message": "User logged in successfully",
+                                             "message": "Logged in",
                                              "data": {
                                                   "id": 1,
                                                   "username": "exampleusername",
                                                   "email": "example@example.com"
-                                             },
-                                             "errors": {}
+                                             }
                                         }
                                    }
                               },
@@ -208,7 +188,7 @@
                                         "description": "JWT for authentication.",
                                         "schema": {
                                              "type": "string",
-                                             "example": "login=<JWT>; Path=/; HttpOnly; Secure; SameSite=Strict"
+                                             "example": "login=<JWT>; Path=/; Expires=Tue, 08 Dec 2026 13:00:00 GMT; HttpOnly; Secure; SameSite=Strict"
                                         }
                                    }
                               }
@@ -225,13 +205,7 @@
                                                   "summary": "Request body or query failed validation",
                                                   "value": {
                                                        "success": false,
-                                                       "message": "Validation failed. Please check your input.",
-                                                       "errors": [
-                                                            {
-                                                                 "path": "email",
-                                                                 "message": "Invalid email"
-                                                            }
-                                                       ],
+                                                       "message": "Email or password is invalid",
                                                        "data": {}
                                                   }
                                              },
@@ -239,8 +213,7 @@
                                                   "summary": "Email or password is wrong",
                                                   "value": {
                                                        "success": false,
-                                                       "message": "Rejected to a login user",
-                                                       "errors": "Email or password is wrong",
+                                                       "message": "Email or password is wrong",
                                                        "data": {}
                                                   }
                                              },
@@ -248,8 +221,7 @@
                                                   "summary": "Request body is not valid JSON",
                                                   "value": {
                                                        "success": false,
-                                                       "message": "Invalid JSON body",
-                                                       "errors": "Unexpected end of JSON input",
+                                                       "message": "Invalid JSON body: Unexpected end of JSON input",
                                                        "data": {}
                                                   }
                                              }
@@ -259,6 +231,61 @@
                          },
                          "500": {
                               "$ref": "#/components/responses/InternalServerError"
+                         }
+                    }
+               }
+          },
+          "/users/logout": {
+               "post": {
+                    "tags": [
+                         "User Management"
+                    ],
+                    "operationId": "logoutUser",
+                    "summary": "Log out",
+                    "description": "Clears the `login` cookie. Works without a valid token.",
+                    "responses": {
+                         "200": {
+                              "description": "Logged out.",
+                              "content": {
+                                   "application/json": {
+                                        "schema": {
+                                             "type": "object",
+                                             "required": [
+                                                  "success",
+                                                  "message",
+                                                  "data"
+                                             ],
+                                             "properties": {
+                                                  "success": {
+                                                       "type": "boolean",
+                                                       "example": true
+                                                  },
+                                                  "message": {
+                                                       "type": "string",
+                                                       "example": "Logged out"
+                                                  },
+                                                  "data": {
+                                                       "type": "object",
+                                                       "example": {}
+                                                  }
+                                             }
+                                        },
+                                        "example": {
+                                             "success": true,
+                                             "message": "Logged out",
+                                             "data": {}
+                                        }
+                                   }
+                              },
+                              "headers": {
+                                   "Set-Cookie": {
+                                        "description": "Expires the login cookie.",
+                                        "schema": {
+                                             "type": "string",
+                                             "example": "login=; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT; HttpOnly; Secure; SameSite=Strict"
+                                        }
+                                   }
+                              }
                          }
                     }
                }
@@ -285,8 +312,7 @@
                                              "required": [
                                                   "success",
                                                   "message",
-                                                  "data",
-                                                  "errors"
+                                                  "data"
                                              ],
                                              "properties": {
                                                   "success": {
@@ -295,26 +321,21 @@
                                                   },
                                                   "message": {
                                                        "type": "string",
-                                                       "example": "User data retrieved successfully"
+                                                       "example": "User retrieved"
                                                   },
                                                   "data": {
                                                        "$ref": "#/components/schemas/User"
-                                                  },
-                                                  "errors": {
-                                                       "type": "object",
-                                                       "example": {}
                                                   }
                                              }
                                         },
                                         "example": {
                                              "success": true,
-                                             "message": "User data retrieved successfully",
+                                             "message": "User retrieved",
                                              "data": {
                                                   "id": 1,
                                                   "username": "exampleusername",
                                                   "email": "example@example.com"
-                                             },
-                                             "errors": {}
+                                             }
                                         }
                                    }
                               }
@@ -365,8 +386,7 @@
                                              "required": [
                                                   "success",
                                                   "message",
-                                                  "data",
-                                                  "errors"
+                                                  "data"
                                              ],
                                              "properties": {
                                                   "success": {
@@ -375,26 +395,21 @@
                                                   },
                                                   "message": {
                                                        "type": "string",
-                                                       "example": "User updated successfully"
+                                                       "example": "User updated"
                                                   },
                                                   "data": {
                                                        "$ref": "#/components/schemas/User"
-                                                  },
-                                                  "errors": {
-                                                       "type": "object",
-                                                       "example": {}
                                                   }
                                              }
                                         },
                                         "example": {
                                              "success": true,
-                                             "message": "User updated successfully",
+                                             "message": "User updated",
                                              "data": {
                                                   "id": 1,
                                                   "username": "newusername",
                                                   "email": "newemail@example.com"
-                                             },
-                                             "errors": {}
+                                             }
                                         }
                                    }
                               }
@@ -411,13 +426,7 @@
                                                   "summary": "Request body or query failed validation",
                                                   "value": {
                                                        "success": false,
-                                                       "message": "Validation failed. Please check your input.",
-                                                       "errors": [
-                                                            {
-                                                                 "path": "email",
-                                                                 "message": "Invalid email"
-                                                            }
-                                                       ],
+                                                       "message": "Username or email is invalid",
                                                        "data": {}
                                                   }
                                              },
@@ -425,8 +434,7 @@
                                                   "summary": "Username or email is used by another user",
                                                   "value": {
                                                        "success": false,
-                                                       "message": "Rejected to update a user",
-                                                       "errors": "Username or email already exists",
+                                                       "message": "Username or email is already taken",
                                                        "data": {}
                                                   }
                                              },
@@ -434,8 +442,7 @@
                                                   "summary": "Request body is not valid JSON",
                                                   "value": {
                                                        "success": false,
-                                                       "message": "Invalid JSON body",
-                                                       "errors": "Unexpected end of JSON input",
+                                                       "message": "Invalid JSON body: Unexpected end of JSON input",
                                                        "data": {}
                                                   }
                                              }
@@ -491,8 +498,7 @@
                                              "required": [
                                                   "success",
                                                   "message",
-                                                  "data",
-                                                  "errors"
+                                                  "data"
                                              ],
                                              "properties": {
                                                   "success": {
@@ -501,26 +507,21 @@
                                                   },
                                                   "message": {
                                                        "type": "string",
-                                                       "example": "Password updated successfully"
+                                                       "example": "Password changed"
                                                   },
                                                   "data": {
                                                        "$ref": "#/components/schemas/User"
-                                                  },
-                                                  "errors": {
-                                                       "type": "object",
-                                                       "example": {}
                                                   }
                                              }
                                         },
                                         "example": {
                                              "success": true,
-                                             "message": "Password updated successfully",
+                                             "message": "Password changed",
                                              "data": {
                                                   "id": 1,
                                                   "username": "exampleusername",
                                                   "email": "example@example.com"
-                                             },
-                                             "errors": {}
+                                             }
                                         }
                                    }
                               }
@@ -537,13 +538,7 @@
                                                   "summary": "Request body or query failed validation",
                                                   "value": {
                                                        "success": false,
-                                                       "message": "Validation failed. Please check your input.",
-                                                       "errors": [
-                                                            {
-                                                                 "path": "newPassword",
-                                                                 "message": "String must contain at least 5 character(s)"
-                                                            }
-                                                       ],
+                                                       "message": "Current or new password is invalid",
                                                        "data": {}
                                                   }
                                              },
@@ -551,8 +546,7 @@
                                                   "summary": "Request body is not valid JSON",
                                                   "value": {
                                                        "success": false,
-                                                       "message": "Invalid JSON body",
-                                                       "errors": "Unexpected end of JSON input",
+                                                       "message": "Invalid JSON body: Unexpected end of JSON input",
                                                        "data": {}
                                                   }
                                              }
@@ -572,8 +566,7 @@
                                                   "summary": "Missing or invalid token",
                                                   "value": {
                                                        "success": false,
-                                                       "message": "Access denied",
-                                                       "errors": "Missing or invalid token",
+                                                       "message": "Missing or invalid login token",
                                                        "data": {}
                                                   }
                                              },
@@ -581,8 +574,7 @@
                                                   "summary": "Current password is wrong",
                                                   "value": {
                                                        "success": false,
-                                                       "message": "Rejected to change password",
-                                                       "errors": "Incorrect current password",
+                                                       "message": "Current password is incorrect",
                                                        "data": {}
                                                   }
                                              }
@@ -610,29 +602,11 @@
                }
           },
           "schemas": {
-               "ValidationIssue": {
-                    "type": "object",
-                    "required": [
-                         "path",
-                         "message"
-                    ],
-                    "properties": {
-                         "path": {
-                              "type": "string",
-                              "example": "email"
-                         },
-                         "message": {
-                              "type": "string",
-                              "example": "Invalid email"
-                         }
-                    }
-               },
                "ErrorResponse": {
                     "type": "object",
                     "required": [
                          "success",
                          "message",
-                         "errors",
                          "data"
                     ],
                     "properties": {
@@ -641,21 +615,8 @@
                               "example": false
                          },
                          "message": {
-                              "type": "string"
-                         },
-                         "errors": {
-                              "description": "A short reason, or the list of fields that failed validation.",
-                              "oneOf": [
-                                   {
-                                        "type": "string"
-                                   },
-                                   {
-                                        "type": "array",
-                                        "items": {
-                                             "$ref": "#/components/schemas/ValidationIssue"
-                                        }
-                                   }
-                              ]
+                              "type": "string",
+                              "description": "What went wrong. Validation errors list every failing field."
                          },
                          "data": {
                               "type": "object",
@@ -704,15 +665,14 @@
                               "type": "string",
                               "format": "email",
                               "maxLength": 255,
-                              "pattern": "\\.com$",
-                              "description": "Must be unique and end with `.com`."
+                              "description": "Must be unique."
                          },
                          "password": {
                               "type": "string",
-                              "minLength": 5,
-                              "maxLength": 255,
-                              "pattern": "^[A-Za-z].*$",
-                              "description": "Must start with a letter."
+                              "minLength": 8,
+                              "maxLength": 72,
+                              "pattern": "^(?=.*[A-Za-z])(?=.*[0-9]).*$",
+                              "description": "8 to 72 characters with at least a letter and a number."
                          }
                     }
                },
@@ -727,15 +687,13 @@
                               "type": "string",
                               "format": "email",
                               "maxLength": 255,
-                              "pattern": "\\.com$",
-                              "description": "Must be unique and end with `.com`."
+                              "description": "Must be unique."
                          },
                          "password": {
                               "type": "string",
-                              "minLength": 5,
+                              "minLength": 1,
                               "maxLength": 255,
-                              "pattern": "^[A-Za-z].*$",
-                              "description": "Must start with a letter."
+                              "description": "Only checked against the stored password, not against the password policy."
                          }
                     }
                },
@@ -753,8 +711,7 @@
                               "type": "string",
                               "format": "email",
                               "maxLength": 255,
-                              "pattern": "\\.com$",
-                              "description": "Must be unique and end with `.com`."
+                              "description": "Must be unique."
                          }
                     }
                },
@@ -767,17 +724,16 @@
                     "properties": {
                          "currentPassword": {
                               "type": "string",
-                              "minLength": 5,
+                              "minLength": 1,
                               "maxLength": 255,
-                              "pattern": "^[A-Za-z].*$",
-                              "description": "Must start with a letter."
+                              "description": "Only checked against the stored password, not against the password policy."
                          },
                          "newPassword": {
                               "type": "string",
-                              "minLength": 5,
-                              "maxLength": 255,
-                              "pattern": "^[A-Za-z].*$",
-                              "description": "Must start with a letter."
+                              "minLength": 8,
+                              "maxLength": 72,
+                              "pattern": "^(?=.*[A-Za-z])(?=.*[0-9]).*$",
+                              "description": "8 to 72 characters with at least a letter and a number."
                          }
                     }
                }
@@ -795,8 +751,7 @@
                                         "summary": "Missing or invalid token",
                                         "value": {
                                              "success": false,
-                                             "message": "Access denied",
-                                             "errors": "Missing or invalid token",
+                                             "message": "Missing or invalid login token",
                                              "data": {}
                                         }
                                    }
@@ -816,8 +771,7 @@
                                         "summary": "Unexpected server error",
                                         "value": {
                                              "success": false,
-                                             "message": "Server errors",
-                                             "errors": "Server internal errors",
+                                             "message": "Internal server error",
                                              "data": {}
                                         }
                                    }
@@ -837,8 +791,7 @@
                                         "summary": "User was deleted",
                                         "value": {
                                              "success": false,
-                                             "message": "Rejected to get a user",
-                                             "errors": "User not found",
+                                             "message": "User not found",
                                              "data": {}
                                         }
                                    }

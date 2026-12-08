@@ -7,8 +7,10 @@ import {
      UserResponse,
      UserRegisterRequest,
      UserUpdateRequest,
+     UserRules,
      toUserResponse,
      ErrUserAlreadyExists,
+     ErrUserInvalidRequest,
      ErrUserInvalidCredentials,
      ErrUserIncorrectPassword,
      ErrUserNotFound
@@ -19,28 +21,37 @@ export class UserService {
      public constructor(private readonly userRepository: UserRepository) {}
 
      public async register(req: UserRegisterRequest): Promise<UserResponse> {
-          const existingUserCount: number = await this.userRepository.countByUsernameOrEmail(req.username, req.email);
-          if (existingUserCount != 0) {
-               throw new ErrUserAlreadyExists("Rejected to create a User", "Username or email already exists");
+          const result = UserRules.register.safeParse(req);
+          if (!result.success) {
+               throw new ErrUserInvalidRequest("Username, email, or password is invalid");
           }
 
-          const user: User = await this.userRepository.create({
-               ...req, password: await bcrypt.hash(req.password, 10)
+          const user: User | null = await this.userRepository.create({
+               ...result.data, password: await bcrypt.hash(result.data.password, 10)
           });
+          if (!user) {
+               throw new ErrUserAlreadyExists("Username or email is already taken");
+          }
+
           return toUserResponse(user);
      }
 
      public async login(req: UserLoginRequest): Promise<UserResponse> {
-          const user: User | null = await this.userRepository.findByEmail(req.email);
+          const result = UserRules.login.safeParse(req);
+          if (!result.success) {
+               throw new ErrUserInvalidRequest("Email or password is invalid");
+          }
+
+          const user: User | null = await this.userRepository.findByEmail(result.data.email);
           if (!user) {
-               throw new ErrUserInvalidCredentials("Rejected to a login user", "Email or password is wrong");
+               throw new ErrUserInvalidCredentials("Email or password is wrong");
           }
 
           const isPasswordValid: boolean = await bcrypt.compare(
-               req.password, user.password,
+               result.data.password, user.password,
           );
           if (!isPasswordValid) {
-               throw new ErrUserInvalidCredentials("Rejected to a login user", "Email or password is wrong");
+               throw new ErrUserInvalidCredentials("Email or password is wrong");
           }
 
           return toUserResponse(user);
@@ -49,43 +60,52 @@ export class UserService {
      public async getProfile(userId: number): Promise<UserResponse> {
           const user: User | null = await this.userRepository.findById(userId);
           if (!user) {
-               throw new ErrUserNotFound("Rejected to get a user", "User not found");
+               throw new ErrUserNotFound("User not found");
           }
 
           return toUserResponse(user);
      }
 
      public async updateProfile(userId: number, req: UserUpdateRequest): Promise<UserResponse> {
+          const result = UserRules.update.safeParse(req);
+          if (!result.success) {
+               throw new ErrUserInvalidRequest("Username or email is invalid");
+          }
+
           const user: User | null = await this.userRepository.findById(userId);
           if (!user) {
-               throw new ErrUserNotFound("Rejected to update a user", "User not found");
+               throw new ErrUserNotFound("User not found");
           }
 
-          const existingUserCount: number = await this.userRepository.countByUsernameOrEmail(req.username, req.email, userId);
-          if (existingUserCount != 0) {
-               throw new ErrUserAlreadyExists("Rejected to update a user", "Username or email already exists");
+          const updatedUser: User | null = await this.userRepository.updateProfile(userId, result.data);
+          if (!updatedUser) {
+               throw new ErrUserAlreadyExists("Username or email is already taken");
           }
 
-          const updatedUser: User = await this.userRepository.update(userId, req);
           return toUserResponse(updatedUser);
      }
 
      public async changePassword(userId: number, req: UserChangePasswordRequest): Promise<UserResponse> {
+          const result = UserRules.changePassword.safeParse(req);
+          if (!result.success) {
+               throw new ErrUserInvalidRequest("Current or new password is invalid");
+          }
+
           const user: User | null = await this.userRepository.findById(userId);
           if (!user) {
-               throw new ErrUserNotFound("Rejected to change password", "User not found");
+               throw new ErrUserNotFound("User not found");
           }
 
           const isCurrentPasswordValid: boolean = await bcrypt.compare(
-               req.currentPassword, user.password,
+               result.data.currentPassword, user.password,
           );
           if (!isCurrentPasswordValid) {
-               throw new ErrUserIncorrectPassword("Rejected to change password", "Incorrect current password");
+               throw new ErrUserIncorrectPassword("Current password is incorrect");
           }
 
-          const updatedUser: User = await this.userRepository.update(userId, {
-               password: await bcrypt.hash(req.newPassword, 10)
-          });
+          const updatedUser: User = await this.userRepository.updatePassword(
+               userId, await bcrypt.hash(result.data.newPassword, 10),
+          );
           return toUserResponse(updatedUser);
      }
 

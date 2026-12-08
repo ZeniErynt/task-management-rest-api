@@ -26,17 +26,23 @@ describe("TaskRules", (): void => {
           expect(() => TaskRules.create.parse({ title: "Task 1", dueDate: "1", status: "DONE" })).toThrow(ZodError);
      });
 
-     it("should require dueDate on update", (): void => {
-          expect(() => TaskRules.update.parse({ title: "Task 1" })).toThrow(ZodError);
+     it("should allow updating a single field", (): void => {
+          expect(TaskRules.update.parse({ title: "Task 1" })).toEqual({ title: "Task 1" });
      });
 
-     it("should default sort to dueDate ascending", (): void => {
-          expect(TaskRules.sort.parse({})).toEqual({ order: "asc" });
+     it("should accept a filter status in any case", (): void => {
+          expect(TaskRules.filter.parse({ status: "todo" })).toEqual({ status: "TODO" });
      });
 
-     it("should fall back to ascending for an unknown order", (): void => {
-          expect(TaskRules.sort.parse({ order: "random" })).toEqual({ order: "asc" });
-          expect(TaskRules.sort.parse({ order: "desc" })).toEqual({ order: "desc" });
+     it("should reject a missing or unknown filter status", (): void => {
+          expect(() => TaskRules.filter.parse({})).toThrow(ZodError);
+          expect(() => TaskRules.filter.parse({ status: "DONE" })).toThrow(ZodError);
+     });
+
+     it("should list ascending by default and for an unknown order", (): void => {
+          expect(TaskRules.list.parse({})).toEqual({ order: "asc" });
+          expect(TaskRules.list.parse({ order: "random" })).toEqual({ order: "asc" });
+          expect(TaskRules.list.parse({ order: "desc" })).toEqual({ order: "desc" });
      });
 
 });

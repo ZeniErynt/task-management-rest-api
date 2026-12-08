@@ -1,8 +1,7 @@
 import { NextFunction, Request, Response } from "express";
-import { z } from "zod";
 import { errorMiddleware } from "../../../src/middleware/error-middleware";
-import { ErrUserAlreadyExists, ErrUserIncorrectPassword, ErrUserNotFound } from "../../../src/model/user";
-import { TaskInvalidStatusError, TaskNotFoundError } from "../../../src/model/task";
+import { ErrUserIncorrectPassword, ErrUserInvalidCredentials, ErrUserNotFound } from "../../../src/model/user";
+import { ErrTaskInvalidRequest, ErrTaskNotFound } from "../../../src/model/task";
 
 function mockResponse(): Response {
      const res = { status: jest.fn(), json: jest.fn() };
@@ -15,39 +14,37 @@ describe("errorMiddleware", (): void => {
      const req = {} as Request;
      const next: NextFunction = jest.fn();
 
-     it("should respond 400 with the field issues for a ZodError", (): void => {
+     it("should respond 400 with the message of an invalid request", (): void => {
           const res: Response = mockResponse();
-          const zodError = z.object({ title: z.string() }).safeParse({}).error!;
 
-          errorMiddleware(zodError, req, res, next);
+          errorMiddleware(new ErrTaskInvalidRequest("Status must be TODO, PROGRESS, or COMPLETED"), req, res, next);
 
           expect(res.status).toHaveBeenCalledWith(400);
-          expect(res.json).toHaveBeenCalledTimes(1);
-          expect(jest.mocked(res.json).mock.calls[0][0].errors).toEqual([{ path: "title", message: "Required" }]);
+          expect(res.json).toHaveBeenCalledWith({ success: false, message: "Status must be TODO, PROGRESS, or COMPLETED", data: {} });
      });
 
      it("should respond with the status of a user domain error", (): void => {
           const res: Response = mockResponse();
 
-          errorMiddleware(new ErrUserNotFound("Rejected to get a user", "User not found"), req, res, next);
+          errorMiddleware(new ErrUserNotFound("User not found"), req, res, next);
 
           expect(res.status).toHaveBeenCalledWith(404);
-          expect(jest.mocked(res.json).mock.calls[0][0].errors).toBe("User not found");
+          expect(jest.mocked(res.json).mock.calls[0][0].message).toBe("User not found");
      });
 
      it("should respond with the status of a task domain error", (): void => {
           const res: Response = mockResponse();
 
-          errorMiddleware(new TaskNotFoundError("Not found", "Task not found"), req, res, next);
+          errorMiddleware(new ErrTaskNotFound("Task not found"), req, res, next);
 
           expect(res.status).toHaveBeenCalledWith(404);
-          expect(jest.mocked(res.json).mock.calls[0][0].errors).toBe("Task not found");
+          expect(jest.mocked(res.json).mock.calls[0][0].message).toBe("Task not found");
      });
 
      it("should respond 401 for an incorrect password", (): void => {
           const res: Response = mockResponse();
 
-          errorMiddleware(new ErrUserIncorrectPassword("Rejected to change password", "Incorrect current password"), req, res, next);
+          errorMiddleware(new ErrUserIncorrectPassword("Current password is incorrect"), req, res, next);
 
           expect(res.status).toHaveBeenCalledWith(401);
      });
@@ -55,15 +52,7 @@ describe("errorMiddleware", (): void => {
      it("should respond 400 for other domain errors", (): void => {
           const res: Response = mockResponse();
 
-          errorMiddleware(new ErrUserAlreadyExists("Rejected to create a User", "User already exists"), req, res, next);
-
-          expect(res.status).toHaveBeenCalledWith(400);
-     });
-
-     it("should respond 400 for an invalid task status", (): void => {
-          const res: Response = mockResponse();
-
-          errorMiddleware(new TaskInvalidStatusError("Invalid status query parameter", "Unknown status"), req, res, next);
+          errorMiddleware(new ErrUserInvalidCredentials("Email or password is wrong"), req, res, next);
 
           expect(res.status).toHaveBeenCalledWith(400);
      });
@@ -77,11 +66,16 @@ describe("errorMiddleware", (): void => {
           expect(res.status).toHaveBeenCalledWith(400);
      });
 
-     it("should respond 500 for an unknown error", (): void => {
+     it("should log an unknown error and respond 500 without leaking it", (): void => {
           const res: Response = mockResponse();
+          const error: Error = new Error("boom");
+          const consoleError = jest.spyOn(console, "error").mockImplementation((): void => {});
 
-          errorMiddleware(new Error("boom"), req, res, next);
+          errorMiddleware(error, req, res, next);
 
+          expect(consoleError).toHaveBeenCalledWith(error);
+          expect(jest.mocked(res.json).mock.calls[0][0].message).toBe("Internal server error");
+          consoleError.mockRestore();
           expect(res.status).toHaveBeenCalledWith(500);
           expect(res.json).toHaveBeenCalledTimes(1);
      });

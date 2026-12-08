@@ -30,7 +30,7 @@ services:
     build: .
     environment:
       DATABASE_URL: mysql://root:root@db:3306/task_management
-      TOKEN_SECRET_KEY: ${TOKEN_SECRET_KEY:?isi TOKEN_SECRET_KEY di file .env}
+      TOKEN_SECRET_KEY: ${TOKEN_SECRET_KEY:?set TOKEN_SECRET_KEY in the .env file}
       EXPIRES_IN: ${EXPIRES_IN:-1h}
     ports:
       - "3000:3000"

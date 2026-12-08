@@ -88,7 +88,7 @@ describe("Access control between users", (): void => {
 
           const task: Task | null = await prismaClient.task.findUnique({ where: { id: response.body.data.id } });
 
-          expect(response.statusCode).toBe(200);
+          expect(response.statusCode).toBe(201);
           expect(task?.user_id).toBe(ownerTask.user_id);
      });
 

@@ -1,9 +1,8 @@
 import { NextFunction, Response } from "express";
-import { ZodError } from "zod";
 import { TaskController } from "../../../src/controller/task-controller";
 import { AuthRequest } from "../../../src/middleware/auth-middleware";
 import { TaskService } from "../../../src/service/task-service";
-import { TaskNotFoundError, TaskResponse } from "../../../src/model/task";
+import { ErrTaskInvalidRequest, ErrTaskNotFound, TaskResponse } from "../../../src/model/task";
 
 const task: TaskResponse = { id: 10, title: "Task 1", description: null, dueDate: 1700000000000, status: "TODO" };
 
@@ -15,7 +14,6 @@ function mockTaskService(): jest.Mocked<TaskService> {
           updateTask: jest.fn(),
           deleteTask: jest.fn(),
           filterTasks: jest.fn(),
-          sortTasks: jest.fn(),
           assignTask: jest.fn()
      } as unknown as jest.Mocked<TaskService>;
 }
@@ -36,7 +34,7 @@ function sentBody(res: Response) {
 
 describe("TaskController", (): void => {
 
-     const notFound: TaskNotFoundError = new TaskNotFoundError("No task found matching the criteria", "Task not found");
+     const notFound: ErrTaskNotFound = new ErrTaskNotFound("Task not found");
 
      let taskService: jest.Mocked<TaskService>;
      let taskController: TaskController;
@@ -50,21 +48,25 @@ describe("TaskController", (): void => {
 
      describe("createTask", (): void => {
 
-          it("should create the task for the authenticated user with the validated fields only", async (): Promise<void> => {
+          it("should pass the body to the service for the authenticated user and answer 201", async (): Promise<void> => {
                const res: Response = mockResponse();
+               const body = { title: "Task 1", dueDate: "1700000000000", status: "TODO" };
                taskService.createTask.mockResolvedValue(task);
 
-               await taskController.createTask(mockRequest({ body: { title: "Task 1", dueDate: "1700000000000", status: "TODO", user_id: 99 } }), res, next);
+               await taskController.createTask(mockRequest({ body }), res, next);
 
-               expect(taskService.createTask).toHaveBeenCalledWith(1, { title: "Task 1", dueDate: new Date(1700000000000), status: "TODO" });
+               expect(taskService.createTask).toHaveBeenCalledWith(1, body);
+               expect(res.status).toHaveBeenCalledWith(201);
                expect(sentBody(res).data).toEqual(task);
           });
 
-          it("should forward a validation error without calling the service", async (): Promise<void> => {
+          it("should forward a validation error from the service", async (): Promise<void> => {
+               const error = new ErrTaskInvalidRequest("Title, description, dueDate, or status is invalid");
+               taskService.createTask.mockRejectedValue(error);
+
                await taskController.createTask(mockRequest({ body: { title: "" } }), mockResponse(), next);
 
-               expect(taskService.createTask).not.toHaveBeenCalled();
-               expect(jest.mocked(next).mock.calls[0][0]).toBeInstanceOf(ZodError);
+               expect(next).toHaveBeenCalledWith(error);
           });
 
      });
@@ -77,18 +79,16 @@ describe("TaskController", (): void => {
 
                await taskController.getAllTasks(mockRequest(), res, next);
 
-               expect(taskService.getAllTasks).toHaveBeenCalledWith(1);
-               expect(taskService.sortTasks).not.toHaveBeenCalled();
+               expect(taskService.getAllTasks).toHaveBeenCalledWith(1, {});
                expect(sentBody(res).data).toEqual([task]);
           });
 
-          it("should sort when the order query is given", async (): Promise<void> => {
-               taskService.sortTasks.mockResolvedValue([task]);
+          it("should pass the order query to the service", async (): Promise<void> => {
+               taskService.getAllTasks.mockResolvedValue([task]);
 
                await taskController.getAllTasks(mockRequest({ query: { order: "desc" } }), mockResponse(), next);
 
-               expect(taskService.sortTasks).toHaveBeenCalledWith(1, { order: "desc" });
-               expect(taskService.getAllTasks).not.toHaveBeenCalled();
+               expect(taskService.getAllTasks).toHaveBeenCalledWith(1, { order: "desc" });
           });
 
           it("should forward a service error", async (): Promise<void> => {
@@ -124,12 +124,12 @@ describe("TaskController", (): void => {
 
      describe("updateTask", (): void => {
 
-          it("should update the task by the id in the path with the validated fields only", async (): Promise<void> => {
+          it("should update the task by the id in the path with the body", async (): Promise<void> => {
                taskService.updateTask.mockResolvedValue(task);
 
-               await taskController.updateTask(mockRequest({ params: { taskId: "10" }, body: { title: "Updated", dueDate: 1700000000000, user_id: 99 } }), mockResponse(), next);
+               await taskController.updateTask(mockRequest({ params: { taskId: "10" }, body: { title: "Updated" } }), mockResponse(), next);
 
-               expect(taskService.updateTask).toHaveBeenCalledWith(1, 10, { title: "Updated", dueDate: new Date(1700000000000) });
+               expect(taskService.updateTask).toHaveBeenCalledWith(1, 10, { title: "Updated" });
           });
 
           it("should forward a service error", async (): Promise<void> => {
@@ -151,7 +151,7 @@ describe("TaskController", (): void => {
                await taskController.deleteTask(mockRequest({ params: { taskId: "10" } }), res, next);
 
                expect(taskService.deleteTask).toHaveBeenCalledWith(1, 10);
-               expect(sentBody(res).data).toBe("OK");
+               expect(sentBody(res).data).toEqual(task);
           });
 
           it("should forward a service error", async (): Promise<void> => {
@@ -174,32 +174,11 @@ describe("TaskController", (): void => {
                expect(taskService.filterTasks).toHaveBeenCalledWith(1, { status: "todo" });
           });
 
-          it("should pass an empty status when the query is missing", async (): Promise<void> => {
-               taskService.filterTasks.mockResolvedValue([]);
-
-               await taskController.filterTasks(mockRequest(), mockResponse(), next);
-
-               expect(taskService.filterTasks).toHaveBeenCalledWith(1, { status: "" });
-          });
-
-          it("should forward a service error", async (): Promise<void> => {
-               const error: Error = new Error("Invalid status query parameter");
-               taskService.filterTasks.mockRejectedValue(error);
-
-               await taskController.filterTasks(mockRequest({ query: { status: "SALAH" } }), mockResponse(), next);
-
-               expect(next).toHaveBeenCalledWith(error);
-          });
-
-     });
-
-     describe("sortTasks", (): void => {
-
           it("should forward a service error", async (): Promise<void> => {
                const error: Error = new Error("Database is down");
-               taskService.sortTasks.mockRejectedValue(error);
+               taskService.filterTasks.mockRejectedValue(error);
 
-               await taskController.sortTasks(mockRequest({ query: { order: "asc" } }), mockResponse(), next);
+               await taskController.filterTasks(mockRequest({ query: { status: "TODO" } }), mockResponse(), next);
 
                expect(next).toHaveBeenCalledWith(error);
           });

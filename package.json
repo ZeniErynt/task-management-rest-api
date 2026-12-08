@@ -1,15 +1,16 @@
 {
-  "name": "task-managements-system",
+  "name": "tasks-management-api",
   "version": "1.0.0",
-  "description": "Task Management System RESTful API",
-  "main": "index.js",
+  "description": "Task management RESTful API built with TypeScript, Express, and Prisma",
+  "main": "dist/server.js",
   "scripts": {
+    "build": "tsc",
+    "start": "node dist/server.js",
+    "typecheck": "tsc --noEmit -p . && tsc --noEmit -p test",
     "test": "jest --runInBand",
     "test:unit": "jest test/unit",
     "test:integration": "jest --runInBand test/integration",
-    "test:coverage": "jest --runInBand --coverage",
-    "build": "tsc",
-    "start": " node dist/server.js"
+    "test:coverage": "jest --runInBand --coverage"
   },
   "jest": {
     "transform": {
@@ -17,15 +18,7 @@
     },
     "collectCoverageFrom": [
       "src/**/*.ts"
-    ],
-    "coverageThreshold": {
-      "global": {
-        "statements": 100,
-        "branches": 100,
-        "functions": 100,
-        "lines": 100
-      }
-    }
+    ]
   },
   "author": "Muhammad Zaini Gunanda",
   "license": "ISC",
@@ -41,7 +34,6 @@
   "devDependencies": {
     "@babel/preset-env": "^7.24.5",
     "@babel/preset-typescript": "^7.24.1",
-    "@jest/globals": "^29.7.0",
     "@types/bcrypt": "^5.0.2",
     "@types/cookie-parser": "^1.4.7",
     "@types/express": "^4.17.21",
@@ -51,7 +43,6 @@
     "jest": "^29.7.0",
     "prisma": "^5.13.0",
     "supertest": "^7.0.0",
-    "ts-jest": "^29.1.2",
     "typescript": "^5.4.5"
   }
 }

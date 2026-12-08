@@ -1,15 +1,13 @@
 import { NextFunction, Response } from "express";
 import { AuthRequest } from "../middleware/auth-middleware";
 import { TaskService } from "../service/task-service";
-import { json } from "./response";
-import { validate } from "./request";
+import { success } from "./response";
 import {
      TaskCreateRequest,
      TaskFilterRequest,
-     TaskSortRequest,
+     TaskListRequest,
      TaskResponse,
-     TaskUpdateRequest,
-     TaskRules
+     TaskUpdateRequest
 } from "../model/task";
 
 export class TaskController {
@@ -18,25 +16,23 @@ export class TaskController {
 
      public async createTask(req: AuthRequest, res: Response, next: NextFunction): Promise<void> {
           try {
-               const request: TaskCreateRequest = validate(TaskRules.create, req.body);
+               const request: TaskCreateRequest = req.body;
 
                const task: TaskResponse = await this.taskService.createTask(req.userId!, request);
 
-               json(res, 200, "Create task successfully", task, {});
+               success(res, 201, "Task created", task);
           } catch (err) {
                next(err);
           }
      }
 
      public async getAllTasks(req: AuthRequest, res: Response, next: NextFunction): Promise<void> {
-          if (req.query.order) {
-               return this.sortTasks(req, res, next);
-          }
-
           try {
-               const tasks: TaskResponse[] = await this.taskService.getAllTasks(req.userId!);
+               const request: TaskListRequest = req.query as TaskListRequest;
 
-               json(res, 200, "Tasks retrieved successfully", tasks, {});
+               const tasks: TaskResponse[] = await this.taskService.getAllTasks(req.userId!, request);
+
+               success(res, 200, "Tasks retrieved", tasks);
           } catch (err) {
                next(err);
           }
@@ -46,7 +42,7 @@ export class TaskController {
           try {
                const task: TaskResponse = await this.taskService.getTaskById(req.userId!, Number(req.params.taskId));
 
-               json(res, 200, "Task retrieved successfully", task, {});
+               success(res, 200, "Task retrieved", task);
           } catch (err) {
                next(err);
           }
@@ -54,11 +50,11 @@ export class TaskController {
 
      public async updateTask(req: AuthRequest, res: Response, next: NextFunction): Promise<void> {
           try {
-               const request: TaskUpdateRequest = validate(TaskRules.update, req.body);
+               const request: TaskUpdateRequest = req.body;
 
                const task: TaskResponse = await this.taskService.updateTask(req.userId!, Number(req.params.taskId), request);
 
-               json(res, 200, "Task updated successfully", task, {});
+               success(res, 200, "Task updated", task);
           } catch (err) {
                next(err);
           }
@@ -66,9 +62,9 @@ export class TaskController {
 
      public async deleteTask(req: AuthRequest, res: Response, next: NextFunction): Promise<void> {
           try {
-               await this.taskService.deleteTask(req.userId!, Number(req.params.taskId));
+               const task: TaskResponse = await this.taskService.deleteTask(req.userId!, Number(req.params.taskId));
 
-               json(res, 200, "Deleted task successfully", "OK", {});
+               success(res, 200, "Task deleted", task);
           } catch (err) {
                next(err);
           }
@@ -76,23 +72,11 @@ export class TaskController {
 
      public async filterTasks(req: AuthRequest, res: Response, next: NextFunction): Promise<void> {
           try {
-               const request: TaskFilterRequest = { status: String(req.query.status ?? "") };
+               const request: TaskFilterRequest = req.query as TaskFilterRequest;
 
                const tasks: TaskResponse[] = await this.taskService.filterTasks(req.userId!, request);
 
-               json(res, 200, "Tasks retrieved successfully", tasks, {});
-          } catch (err) {
-               next(err);
-          }
-     }
-
-     public async sortTasks(req: AuthRequest, res: Response, next: NextFunction): Promise<void> {
-          try {
-               const request: TaskSortRequest = validate(TaskRules.sort, req.query);
-
-               const tasks: TaskResponse[] = await this.taskService.sortTasks(req.userId!, request);
-
-               json(res, 200, "Tasks retrieved successfully", tasks, {});
+               success(res, 200, "Tasks retrieved", tasks);
           } catch (err) {
                next(err);
           }
@@ -102,7 +86,7 @@ export class TaskController {
           try {
                const task: TaskResponse = await this.taskService.assignTask(req.userId!);
 
-               json(res, 200, "Task retrieved successfully", task, {});
+               success(res, 200, "Task retrieved", task);
           } catch (err) {
                next(err);
           }

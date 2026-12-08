@@ -51,7 +51,7 @@
                          }
                     },
                     "responses": {
-                         "200": {
+                         "201": {
                               "description": "Task created.",
                               "content": {
                                    "application/json": {
@@ -60,8 +60,7 @@
                                              "required": [
                                                   "success",
                                                   "message",
-                                                  "data",
-                                                  "errors"
+                                                  "data"
                                              ],
                                              "properties": {
                                                   "success": {
@@ -70,28 +69,23 @@
                                                   },
                                                   "message": {
                                                        "type": "string",
-                                                       "example": "Create task successfully"
+                                                       "example": "Task created"
                                                   },
                                                   "data": {
                                                        "$ref": "#/components/schemas/Task"
-                                                  },
-                                                  "errors": {
-                                                       "type": "object",
-                                                       "example": {}
                                                   }
                                              }
                                         },
                                         "example": {
                                              "success": true,
-                                             "message": "Create task successfully",
+                                             "message": "Task created",
                                              "data": {
                                                   "id": 1,
                                                   "title": "Task 1",
                                                   "description": "Description of Task 1",
                                                   "dueDate": 1767225600000,
                                                   "status": "PROGRESS"
-                                             },
-                                             "errors": {}
+                                             }
                                         }
                                    }
                               }
@@ -108,17 +102,7 @@
                                                   "summary": "Request body or query failed validation",
                                                   "value": {
                                                        "success": false,
-                                                       "message": "Validation failed. Please check your input.",
-                                                       "errors": [
-                                                            {
-                                                                 "path": "title",
-                                                                 "message": "String must contain at least 1 character(s)"
-                                                            },
-                                                            {
-                                                                 "path": "status",
-                                                                 "message": "Invalid enum value. Expected 'TODO' | 'PROGRESS' | 'COMPLETED', received 'DONE'"
-                                                            }
-                                                       ],
+                                                       "message": "Title, description, dueDate, or status is invalid",
                                                        "data": {}
                                                   }
                                              },
@@ -126,8 +110,7 @@
                                                   "summary": "Request body is not valid JSON",
                                                   "value": {
                                                        "success": false,
-                                                       "message": "Invalid JSON body",
-                                                       "errors": "Unexpected end of JSON input",
+                                                       "message": "Invalid JSON body: Unexpected end of JSON input",
                                                        "data": {}
                                                   }
                                              }
@@ -148,20 +131,21 @@
                          "Task Management"
                     ],
                     "operationId": "getAllTasks",
-                    "summary": "Get all tasks, optionally sorted by due date",
-                    "description": "Without `order` the tasks come in creation order. An empty list is returned when the user has no tasks.",
+                    "summary": "Get all tasks sorted by due date",
+                    "description": "An empty list is returned when the user has no tasks.",
                     "parameters": [
                          {
                               "name": "order",
                               "in": "query",
                               "required": false,
-                              "description": "Sort by `dueDate`. An unknown value falls back to `asc`.",
+                              "description": "Direction of the `dueDate` sort. An unknown value falls back to `asc`.",
                               "schema": {
                                    "type": "string",
                                    "enum": [
                                         "asc",
                                         "desc"
-                                   ]
+                                   ],
+                                   "default": "asc"
                               }
                          }
                     ],
@@ -175,8 +159,7 @@
                                              "required": [
                                                   "success",
                                                   "message",
-                                                  "data",
-                                                  "errors"
+                                                  "data"
                                              ],
                                              "properties": {
                                                   "success": {
@@ -185,23 +168,19 @@
                                                   },
                                                   "message": {
                                                        "type": "string",
-                                                       "example": "Tasks retrieved successfully"
+                                                       "example": "Tasks retrieved"
                                                   },
                                                   "data": {
                                                        "type": "array",
                                                        "items": {
                                                             "$ref": "#/components/schemas/Task"
                                                        }
-                                                  },
-                                                  "errors": {
-                                                       "type": "object",
-                                                       "example": {}
                                                   }
                                              }
                                         },
                                         "example": {
                                              "success": true,
-                                             "message": "Tasks retrieved successfully",
+                                             "message": "Tasks retrieved",
                                              "data": [
                                                   {
                                                        "id": 1,
@@ -217,8 +196,7 @@
                                                        "dueDate": 1767225600000,
                                                        "status": "PROGRESS"
                                                   }
-                                             ],
-                                             "errors": {}
+                                             ]
                                         }
                                    }
                               }
@@ -245,7 +223,7 @@
                               "name": "status",
                               "in": "query",
                               "required": true,
-                              "description": "Case-insensitive.",
+                              "description": "Case-insensitive, so `todo` works too.",
                               "schema": {
                                    "type": "string",
                                    "enum": [
@@ -267,8 +245,7 @@
                                              "required": [
                                                   "success",
                                                   "message",
-                                                  "data",
-                                                  "errors"
+                                                  "data"
                                              ],
                                              "properties": {
                                                   "success": {
@@ -277,23 +254,19 @@
                                                   },
                                                   "message": {
                                                        "type": "string",
-                                                       "example": "Tasks retrieved successfully"
+                                                       "example": "Tasks retrieved"
                                                   },
                                                   "data": {
                                                        "type": "array",
                                                        "items": {
                                                             "$ref": "#/components/schemas/Task"
                                                        }
-                                                  },
-                                                  "errors": {
-                                                       "type": "object",
-                                                       "example": {}
                                                   }
                                              }
                                         },
                                         "example": {
                                              "success": true,
-                                             "message": "Tasks retrieved successfully",
+                                             "message": "Tasks retrieved",
                                              "data": [
                                                   {
                                                        "id": 1,
@@ -302,8 +275,7 @@
                                                        "dueDate": 1764547200000,
                                                        "status": "TODO"
                                                   }
-                                             ],
-                                             "errors": {}
+                                             ]
                                         }
                                    }
                               }
@@ -320,8 +292,7 @@
                                                   "summary": "Unknown status",
                                                   "value": {
                                                        "success": false,
-                                                       "message": "Invalid status query parameter",
-                                                       "errors": "The status parameter must be one of the following values: TODO, PROGRESS, COMPLETED",
+                                                       "message": "Status must be TODO, PROGRESS, or COMPLETED",
                                                        "data": {}
                                                   }
                                              }
@@ -356,8 +327,7 @@
                                              "required": [
                                                   "success",
                                                   "message",
-                                                  "data",
-                                                  "errors"
+                                                  "data"
                                              ],
                                              "properties": {
                                                   "success": {
@@ -366,28 +336,23 @@
                                                   },
                                                   "message": {
                                                        "type": "string",
-                                                       "example": "Task retrieved successfully"
+                                                       "example": "Task retrieved"
                                                   },
                                                   "data": {
                                                        "$ref": "#/components/schemas/Task"
-                                                  },
-                                                  "errors": {
-                                                       "type": "object",
-                                                       "example": {}
                                                   }
                                              }
                                         },
                                         "example": {
                                              "success": true,
-                                             "message": "Task retrieved successfully",
+                                             "message": "Task retrieved",
                                              "data": {
                                                   "id": 1,
                                                   "title": "Task 1",
                                                   "description": "Description of Task 1",
                                                   "dueDate": 1704067200000,
                                                   "status": "TODO"
-                                             },
-                                             "errors": {}
+                                             }
                                         }
                                    }
                               }
@@ -407,8 +372,7 @@
                                                   "summary": "Nothing is overdue",
                                                   "value": {
                                                        "success": false,
-                                                       "message": "No task found matching the criteria",
-                                                       "errors": "Task not found",
+                                                       "message": "Task not found",
                                                        "data": {}
                                                   }
                                              }
@@ -444,8 +408,7 @@
                                              "required": [
                                                   "success",
                                                   "message",
-                                                  "data",
-                                                  "errors"
+                                                  "data"
                                              ],
                                              "properties": {
                                                   "success": {
@@ -454,28 +417,23 @@
                                                   },
                                                   "message": {
                                                        "type": "string",
-                                                       "example": "Task retrieved successfully"
+                                                       "example": "Task retrieved"
                                                   },
                                                   "data": {
                                                        "$ref": "#/components/schemas/Task"
-                                                  },
-                                                  "errors": {
-                                                       "type": "object",
-                                                       "example": {}
                                                   }
                                              }
                                         },
                                         "example": {
                                              "success": true,
-                                             "message": "Task retrieved successfully",
+                                             "message": "Task retrieved",
                                              "data": {
                                                   "id": 1,
                                                   "title": "Task 1",
                                                   "description": "Description of Task 1",
                                                   "dueDate": 1767225600000,
                                                   "status": "PROGRESS"
-                                             },
-                                             "errors": {}
+                                             }
                                         }
                                    }
                               }
@@ -505,8 +463,6 @@
                                         "$ref": "#/components/schemas/TaskUpdateRequest"
                                    },
                                    "example": {
-                                        "title": "Updated Task 1",
-                                        "dueDate": 1767225600000,
                                         "status": "COMPLETED"
                                    }
                               }
@@ -522,8 +478,7 @@
                                              "required": [
                                                   "success",
                                                   "message",
-                                                  "data",
-                                                  "errors"
+                                                  "data"
                                              ],
                                              "properties": {
                                                   "success": {
@@ -532,28 +487,23 @@
                                                   },
                                                   "message": {
                                                        "type": "string",
-                                                       "example": "Task updated successfully"
+                                                       "example": "Task updated"
                                                   },
                                                   "data": {
                                                        "$ref": "#/components/schemas/Task"
-                                                  },
-                                                  "errors": {
-                                                       "type": "object",
-                                                       "example": {}
                                                   }
                                              }
                                         },
                                         "example": {
                                              "success": true,
-                                             "message": "Task updated successfully",
+                                             "message": "Task updated",
                                              "data": {
                                                   "id": 1,
-                                                  "title": "Updated Task 1",
+                                                  "title": "Task 1",
                                                   "description": "Description of Task 1",
                                                   "dueDate": 1767225600000,
                                                   "status": "COMPLETED"
-                                             },
-                                             "errors": {}
+                                             }
                                         }
                                    }
                               }
@@ -570,17 +520,7 @@
                                                   "summary": "Request body or query failed validation",
                                                   "value": {
                                                        "success": false,
-                                                       "message": "Validation failed. Please check your input.",
-                                                       "errors": [
-                                                            {
-                                                                 "path": "title",
-                                                                 "message": "String must contain at least 1 character(s)"
-                                                            },
-                                                            {
-                                                                 "path": "status",
-                                                                 "message": "Invalid enum value. Expected 'TODO' | 'PROGRESS' | 'COMPLETED', received 'DONE'"
-                                                            }
-                                                       ],
+                                                       "message": "Title, description, dueDate, or status is invalid",
                                                        "data": {}
                                                   }
                                              },
@@ -588,8 +528,7 @@
                                                   "summary": "Request body is not valid JSON",
                                                   "value": {
                                                        "success": false,
-                                                       "message": "Invalid JSON body",
-                                                       "errors": "Unexpected end of JSON input",
+                                                       "message": "Invalid JSON body: Unexpected end of JSON input",
                                                        "data": {}
                                                   }
                                              }
@@ -612,8 +551,7 @@
                                                   "summary": "Task does not exist or belongs to another user",
                                                   "value": {
                                                        "success": false,
-                                                       "message": "Rejected to update a task",
-                                                       "errors": "Task not found",
+                                                       "message": "Task not found",
                                                        "data": {}
                                                   }
                                              }
@@ -634,7 +572,7 @@
                     "summary": "Delete a task",
                     "responses": {
                          "200": {
-                              "description": "Task deleted.",
+                              "description": "Task deleted, returned as it was before deleting.",
                               "content": {
                                    "application/json": {
                                         "schema": {
@@ -642,8 +580,7 @@
                                              "required": [
                                                   "success",
                                                   "message",
-                                                  "data",
-                                                  "errors"
+                                                  "data"
                                              ],
                                              "properties": {
                                                   "success": {
@@ -652,23 +589,23 @@
                                                   },
                                                   "message": {
                                                        "type": "string",
-                                                       "example": "Deleted task successfully"
+                                                       "example": "Task deleted"
                                                   },
                                                   "data": {
-                                                       "type": "string",
-                                                       "example": "OK"
-                                                  },
-                                                  "errors": {
-                                                       "type": "object",
-                                                       "example": {}
+                                                       "$ref": "#/components/schemas/Task"
                                                   }
                                              }
                                         },
                                         "example": {
                                              "success": true,
-                                             "message": "Deleted task successfully",
-                                             "data": "OK",
-                                             "errors": {}
+                                             "message": "Task deleted",
+                                             "data": {
+                                                  "id": 1,
+                                                  "title": "Task 1",
+                                                  "description": "Description of Task 1",
+                                                  "dueDate": 1767225600000,
+                                                  "status": "PROGRESS"
+                                             }
                                         }
                                    }
                               }
@@ -688,8 +625,7 @@
                                                   "summary": "Task does not exist or belongs to another user",
                                                   "value": {
                                                        "success": false,
-                                                       "message": "Rejected to delete a task",
-                                                       "errors": "Task not found",
+                                                       "message": "Task not found",
                                                        "data": {}
                                                   }
                                              }
@@ -714,29 +650,11 @@
                }
           },
           "schemas": {
-               "ValidationIssue": {
-                    "type": "object",
-                    "required": [
-                         "path",
-                         "message"
-                    ],
-                    "properties": {
-                         "path": {
-                              "type": "string",
-                              "example": "email"
-                         },
-                         "message": {
-                              "type": "string",
-                              "example": "Invalid email"
-                         }
-                    }
-               },
                "ErrorResponse": {
                     "type": "object",
                     "required": [
                          "success",
                          "message",
-                         "errors",
                          "data"
                     ],
                     "properties": {
@@ -745,21 +663,8 @@
                               "example": false
                          },
                          "message": {
-                              "type": "string"
-                         },
-                         "errors": {
-                              "description": "A short reason, or the list of fields that failed validation.",
-                              "oneOf": [
-                                   {
-                                        "type": "string"
-                                   },
-                                   {
-                                        "type": "array",
-                                        "items": {
-                                             "$ref": "#/components/schemas/ValidationIssue"
-                                        }
-                                   }
-                              ]
+                              "type": "string",
+                              "description": "What went wrong. Validation errors list every failing field."
                          },
                          "data": {
                               "type": "object",
@@ -856,10 +761,7 @@
                },
                "TaskUpdateRequest": {
                     "type": "object",
-                    "description": "Only the given fields are updated, but `dueDate` is always required.",
-                    "required": [
-                         "dueDate"
-                    ],
+                    "description": "Only the given fields are updated.",
                     "properties": {
                          "title": {
                               "type": "string",
@@ -915,8 +817,7 @@
                                         "summary": "Missing or invalid token",
                                         "value": {
                                              "success": false,
-                                             "message": "Access denied",
-                                             "errors": "Missing or invalid token",
+                                             "message": "Missing or invalid login token",
                                              "data": {}
                                         }
                                    }
@@ -936,8 +837,7 @@
                                         "summary": "Unexpected server error",
                                         "value": {
                                              "success": false,
-                                             "message": "Server errors",
-                                             "errors": "Server internal errors",
+                                             "message": "Internal server error",
                                              "data": {}
                                         }
                                    }
@@ -957,8 +857,7 @@
                                         "summary": "Task does not exist or belongs to another user",
                                         "value": {
                                              "success": false,
-                                             "message": "No task found matching the criteria",
-                                             "errors": "Task not found",
+                                             "message": "Task not found",
                                              "data": {}
                                         }
                                    }

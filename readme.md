@@ -5,7 +5,8 @@ It provides user registration and cookie-based JWT authentication, profile manag
 
 ### User Management API
 - **Register:** Register a new user.
-- **Login:** Authenticate a user and receive a JWT in an httpOnly cookie.
+- **Login:** Authenticate a user and receive a JWT in an httpOnly cookie that expires with the token.
+- **Logout:** Clear the login cookie.
 - **Get Profile:** Retrieve the current user's profile.
 - **Update Profile:** Update the current user's username and/or email.
 - **Change Password:** Change the current user's password.
@@ -18,7 +19,9 @@ It provides user registration and cookie-based JWT authentication, profile manag
 - **Delete Task:** Delete a task by its ID.
 - **Filter Tasks:** Filter tasks by status ("TODO", "PROGRESS", "COMPLETED").
 - **Sort Tasks:** Sort tasks by due date ("asc" or "desc").
-- **Assign Task:** Retrieve a past-due task that is not completed yet.
+- **Assign Task:** Retrieve the most overdue task that is not completed yet.
+
+The full request and response contracts are in the OpenAPI specs: [`docs/user-management.json`](docs/user-management.json) and [`docs/task-management.json`](docs/task-management.json).
 
 ## How to Run
 
@@ -154,4 +157,11 @@ DATABASE_URL="mysql://root:root@localhost:3307/task_management_test" npm run tes
 
 # Or run both suites without coverage
 DATABASE_URL="mysql://root:root@localhost:3307/task_management_test" npm test
+```
+
+### Type Check
+
+```bash
+# Jest only strips the types, so type errors in src/ and test/ are checked separately
+npm run typecheck
 ```
